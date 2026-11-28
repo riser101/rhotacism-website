@@ -34,6 +34,50 @@
         rollrAndroid: true
     };
 
+    // Service notice (2026-11-28 outage). While active it replaces the sale bar
+    // site-wide (checkout is unavailable, so the sale is paused) and also shows on
+    // the assessment pages. To end: active:false and bump ?v= in the nav includes.
+    var OUTAGE = {
+        active: true,
+        id: 'outage-20261128',
+        lead: 'The TopSpeech app is temporarily unavailable.',
+        tail: 'Your progress is safe, and we’ll be back shortly.'
+    };
+    if (OUTAGE.active) {
+        window.TSPromo = { active: false, code: '', percent: 0, ends: '', id: OUTAGE.id, title: '' };
+        var opath = location.pathname || '/';
+        if (/\/app-verify|\/delete-account|\/go\//.test(opath)) return;
+        try { if (sessionStorage.getItem('tsPromoClosed') === OUTAGE.id) return; } catch (e) {}
+        var nbar = document.createElement('div');
+        nbar.className = 'ts-promo ts-promo--notice';
+        nbar.id = 'tsPromoBar';
+        nbar.setAttribute('role', 'status');
+        nbar.setAttribute('aria-label', 'Service notice');
+        nbar.innerHTML = '<div class="ts-promo__in"><div class="ts-promo__msg"><span class="ts-promo__notice"><strong>' +
+            OUTAGE.lead + '</strong> ' + OUTAGE.tail + '</span></div>' +
+            '<button type="button" class="ts-promo__x" id="tsPromoClose" aria-label="Dismiss">&times;</button></div>';
+        var nspacer = document.createElement('div');
+        nspacer.className = 'ts-promo__spacer';
+        nspacer.setAttribute('aria-hidden', 'true');
+        var nnav = document.getElementById('mainNavbar');
+        document.body.insertBefore(nbar, nnav || document.body.firstChild);
+        document.body.insertBefore(nspacer, nbar);
+        document.body.classList.add('ts-promo-on');
+        var nset = function () { var h = nbar.offsetHeight; if (h) document.documentElement.style.setProperty('--ts-promo-h', h + 'px'); };
+        nset();
+        if (window.ResizeObserver) { new ResizeObserver(nset).observe(nbar); } else { window.addEventListener('resize', nset); }
+        window.addEventListener('load', nset);
+        document.getElementById('tsPromoClose').addEventListener('click', function () {
+            try { sessionStorage.setItem('tsPromoClosed', OUTAGE.id); } catch (e) {}
+            if (nbar.parentNode) nbar.parentNode.removeChild(nbar);
+            if (nspacer.parentNode) nspacer.parentNode.removeChild(nspacer);
+            document.body.classList.remove('ts-promo-on');
+            try { if (window.posthog && posthog.capture) posthog.capture('outage_notice_dismiss', { notice_id: OUTAGE.id }); } catch (e) {}
+        });
+        try { if (window.posthog && posthog.capture) posthog.capture('outage_notice_view', { notice_id: OUTAGE.id, path: opath }); } catch (e) {}
+        return;
+    }
+
     var endMs = Date.parse(PROMO.ends);
     var live = !!PROMO.active && Date.now() < endMs;
     window.TSPromo = { active: live, code: live ? PROMO.code : '', percent: PROMO.percent, ends: PROMO.ends, id: PROMO.id, title: PROMO.title };

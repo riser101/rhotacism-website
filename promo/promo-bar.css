@@ -71,3 +71,12 @@ body.ts-promo-on .qr-modal-back { top: calc(92px + var(--ts-promo-h, 59px)); }
     .ts-promo--nocode .ts-promo__item--2 { display: inline-flex; }
     .ts-promo--nocode .ts-promo__pill { font-size: 13px; }
 }
+
+/* Service notice variant (promo-bar.js OUTAGE): one plain sentence, wraps on small screens. */
+.ts-promo--notice .ts-promo__msg { display: block; }
+.ts-promo--notice .ts-promo__notice { font-size: 16px; font-weight: 500; line-height: 1.35; }
+.ts-promo--notice .ts-promo__notice strong { font-weight: 800; }
+@media (max-width: 768px) {
+    .ts-promo--notice .ts-promo__in { padding: 8px 36px 8px 12px; }
+    .ts-promo--notice .ts-promo__notice { font-size: 14px; white-space: normal; }
+}
