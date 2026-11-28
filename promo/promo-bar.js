@@ -40,7 +40,7 @@
     var OUTAGE = {
         active: true,
         id: 'outage-20261128',
-        lead: 'The TopSpeech app is temporarily unavailable.',
+        lead: 'TopSpeech services are temporarily unavailable.',
         tail: 'Your progress is safe, and we’ll be back shortly.'
     };
     if (OUTAGE.active) {
