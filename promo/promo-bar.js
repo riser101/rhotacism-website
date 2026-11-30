@@ -38,7 +38,7 @@
     // site-wide (checkout is unavailable, so the sale is paused) and also shows on
     // the assessment pages. To end: active:false and bump ?v= in the nav includes.
     var OUTAGE = {
-        active: true,
+        active: false,
         id: 'outage-20261128',
         lead: 'TopSpeech services are temporarily unavailable.',
         tail: 'Your progress is safe, and we’ll be back shortly.'
