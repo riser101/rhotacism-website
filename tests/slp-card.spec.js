@@ -122,3 +122,46 @@ test('phone strip opens the sheet; Escape closes it', async ({ page }) => {
     await page.keyboard.press('Escape');
     await expect(page.locator('#slpSheet')).toBeHidden();
 });
+
+// Results "Continue" → the app (2026-12-01): iPhone goes to the App Store (Lisp CPP),
+// everything else opens the scan-to-download QR. The web plans page is not reachable.
+test.describe('results Continue goes to the app', () => {
+    const seed = async (page) => {
+        await page.route('**/api/geo', (r) => r.fulfill({ json: { country: 'US', region: 'TX' } }));
+        await page.addInitScript((r) => {
+            localStorage.setItem('analysisResult', JSON.stringify(r));
+            localStorage.setItem('assessmentCompleted', '1');
+            localStorage.setItem('userAuth', JSON.stringify({ email: 'tester@local', id: 'test-skip', provider: 'test' }));
+        }, baseline);
+    };
+    test('desktop: QR download screen', async ({ page }) => {
+        await page.setViewportSize({ width: 1440, height: 900 });
+        await seed(page);
+        await page.goto(PAGE);
+        const cta = page.locator('#asmtContinue');
+        await expect(cta).toHaveText('Continue in the app →');
+        await cta.click();
+        await expect(page.locator('#lispQrModal.open')).toBeVisible();
+        await expect(page.locator('#asmtPricing')).toBeHidden();
+    });
+    test('phone (non-iOS): QR download screen, never the plans page', async ({ page }) => {
+        await page.setViewportSize({ width: 390, height: 844 });
+        await seed(page);
+        await page.goto(PAGE);
+        await page.locator('#asmtContinue').click();
+        await expect(page.locator('#lispQrModal.open')).toBeVisible();
+        await expect(page.locator('#asmtPricing')).toBeHidden();
+    });
+    test('iPhone: App Store (Lisp CPP)', async ({ browser }) => {
+        const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true,
+            userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1' });
+        const page = await ctx.newPage();
+        await seed(page);
+        let target = '';
+        await page.route(/apps\.apple\.com/, (r) => { target = r.request().url(); r.fulfill({ body: 'ok' }); });
+        await page.goto(PAGE);
+        await page.locator('#asmtContinue').click();
+        await expect.poll(() => target).toContain('apps.apple.com/app/id6751569088');
+        await ctx.close();
+    });
+});

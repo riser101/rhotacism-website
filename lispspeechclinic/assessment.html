@@ -3582,7 +3582,7 @@
                       <p class="slp-fine">One-time. No subscription.</p>
                     </section>
                     </div>
-                    <button type="button" class="asmt-results-cta" onclick="goToPricing()">Continue →</button>
+                    <button type="button" class="asmt-results-cta" id="asmtContinue" onclick="goToApp()">Continue →</button>
                     <p class="asmt-results-subnote" id="asmtPlansSubnote">From $75/month &middot; Cancel anytime</p>
                   </div>
                   <!-- Inline pricing (mirrors pricing.html exactly — shown in the left panel on Continue) -->
@@ -7567,6 +7567,27 @@
             }
         });
 
+        // Results "Continue" → the app (2026-12-01: the lisp program lives in the
+        // TopSpeech app; the web plans page is no longer reachable from results).
+        // iPhone/iPad → App Store (Lisp CPP); everything else → the scan-to-download
+        // QR screen. (Android: the lisp program isn't in the Android app yet.)
+        function goToApp() {
+            var plat = (typeof window.lispPlatform === 'function') ? window.lispPlatform() : 'other';
+            try { posthog.capture('results_app_cta_click', { platform: plat }); } catch (e) {}
+            try { gtag('event', 'results_cta_click', { event_category: 'conversion', event_label: 'inline_results_to_app_' + plat }); } catch (e) {}
+            if (plat === 'ios' && typeof LISP_APP_URL === 'string') { window.location.href = LISP_APP_URL; return; }
+            if (typeof window.lispOpenDownloadQr === 'function') { window.lispOpenDownloadQr('results_continue'); return; }
+            if (typeof LISP_APP_URL === 'string') window.open(LISP_APP_URL, '_blank', 'noopener');
+        }
+        function applyAppCta() {
+            window.__lispAppCta = true;
+            var btn = document.getElementById('asmtContinue');
+            if (btn) btn.textContent = 'Continue in the app →';
+            var sub = document.getElementById('asmtPlansSubnote');
+            if (sub) sub.textContent = 'Free 3-day trial in the TopSpeech app';
+        }
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', applyAppCta); else applyAppCta();
+
         function goToPricing() {
             try { gtag('event', 'results_cta_click', { event_category: 'conversion', event_label: 'inline_results_to_pricing' }); } catch (e) {}
             try { posthog.capture('buy_cta_click', { event_label: 'inline_results_to_pricing' }); } catch (e) {}
@@ -9360,7 +9381,7 @@
                     }
                 });
                 var sub = document.getElementById('asmtPlansSubnote');
-                if (sub) sub.textContent = 'From ' + cfg.sym + fmt(cfg.mo[2]) + '/month · Cancel anytime';
+                if (sub && !window.__lispAppCta) sub.textContent = 'From ' + cfg.sym + fmt(cfg.mo[2]) + '/month · Cancel anytime';
                 // The active card's USD price may already be painted into the book-call title.
                 var act = document.querySelector('.asmt-pricing-view .pricing-card.active .price-amount');
                 var bcTitle = document.querySelector('#asmtPricing .book-call-card .book-call-title');
@@ -9408,7 +9429,7 @@
                     if (notes[1]) notes[1].textContent = cfg.sub; // per-month note (2nd)
                 });
                 var sub = document.getElementById('asmtPlansSubnote');
-                if (sub) sub.textContent = TEST_SUBNOTE;
+                if (sub && !window.__lispAppCta) sub.textContent = TEST_SUBNOTE;
                 // Keep the book-a-call card's price in sync with the re-priced active card.
                 var act = document.querySelector('.asmt-pricing-view .pricing-card.active .price-amount');
                 var bcTitle = document.querySelector('#asmtPricing .book-call-card .book-call-title');
