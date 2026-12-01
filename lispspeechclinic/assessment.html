@@ -1784,7 +1784,8 @@
             flex-shrink: 0;
         }
         /* Accordion list scrolls in the free space; header + CTA stay put */
-        .asmt-results #voiceAnalysisContent {
+        /* Report + SLP card scroll together (the card sits in the rail on desktop). */
+        .asmt-results .asmt-results-scroll {
             flex: 1 1 auto; min-height: 0; overflow-y: auto;
             margin: 0 -8px; padding: 0 8px;
         }
@@ -1806,9 +1807,6 @@
             color: #888;
             letter-spacing: 0.2px;
         }
-        /* Book-a-call card — quiet consult offer under the primary CTA
-           (results + inline pricing views). Desktop: single row; ≤640px:
-           heads+copy row with a full-width button underneath. */
         .asmt-app-card {
             flex-shrink: 0; box-sizing: border-box; width: 100%; margin: 16px auto 0;
             background: #1C1C1C; border: 1px solid rgba(255,255,255,0.08); border-radius: 16px;
@@ -1823,70 +1821,105 @@
             font: 700 16px/52px 'Inter', sans-serif; text-decoration: none !important;
         }
         .asmt-app-cap { font-size: 12px; color: #999; text-align: center; }
-        .book-call-card {
-            flex-shrink: 0;
-            display: flex; align-items: center; gap: 14px;
-            margin: 16px auto 0; width: 100%;
-            background: #f8fafc; border: 1px solid #dbe6f3; border-radius: 12px;
-            padding: 12px 16px; box-sizing: border-box; text-align: left;
+        /* SLP-verified report (2026-12): replaces the book-a-call consult cards.
+           Phones/tablets: tappable strip under the title + full card above Continue.
+           Desktop (>=960, fine pointer): the card sits top-right in the report rail. */
+        .slp-strip {
+            flex-shrink: 0; display: flex; align-items: center; gap: 12px; width: 100%; box-sizing: border-box;
+            margin: 0 0 14px; padding: 10px 12px; border: 1px solid #D9E2EC; border-radius: 12px;
+            background: #F8FAFC; font: inherit; color: inherit; text-align: left; cursor: pointer;
         }
-        .book-call-heads { flex: none; display: flex; align-items: center; }
-        .book-call-heads img {
-            width: 44px; height: 44px; border-radius: 50%; object-fit: cover;
-            box-shadow: 0 0 0 3px #f8fafc; position: relative; z-index: 1; display: block;
+        .slp-strip img { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; flex: none; }
+        .slp-strip-copy { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+        .slp-strip-title { font: 600 13.5px/1.3 'Inter', sans-serif; color: #111318; }
+        .slp-strip-sub { font: 400 12px/1.3 'Inter', sans-serif; color: #4B5563; }
+        .slp-strip svg { flex: none; color: #6B7280; }
+        .slp-card {
+            flex-shrink: 0; box-sizing: border-box; width: 100%; margin: 18px auto 0;
+            background: #fff; border: 1px solid #D9E2EC; border-radius: 14px; padding: 18px 16px 16px;
+            display: flex; flex-direction: column; text-align: left;
+            box-shadow: 0 1px 2px rgba(15,23,42,0.04), 0 8px 24px rgba(15,23,42,0.06);
         }
-        .book-call-heads img:nth-child(1) { z-index: 3; }
-        .book-call-heads img:nth-child(2) { z-index: 2; }
-        .book-call-heads img + img { margin-left: -14px; }
-        .book-call-copy { flex: 1; min-width: 0; }
-        .book-call-title { font: 800 14px/1.25 'Inter', sans-serif; color: #0f172a; }
-        .book-call-sub { margin-top: 2px; font: 400 12.5px/1.3 'Inter', sans-serif; color: #64748b; }
-        .book-call-btn {
-            flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-            height: 38px; padding: 0 16px; border-radius: 10px;
-            background: #fff; border: 1.5px solid #1a8cff;
-            font: 800 13.5px 'Inter', sans-serif; color: #1a8cff;
-            white-space: nowrap; cursor: pointer;
-            transition: background 0.15s ease;
+        .slp-id { display: flex; gap: 12px; align-items: center; }
+        .slp-id img { width: 64px; height: 64px; border-radius: 50%; object-fit: cover; flex: none; }
+        .slp-id-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+        .slp-name { font: 700 15px/1.3 'Inter', sans-serif; color: #111318; }
+        .slp-cred { font: 400 12.5px/1.35 'Inter', sans-serif; color: #4B5563; }
+        .slp-bio { font: 400 12px/1.4 'Inter', sans-serif; color: #6B7280; }
+        .slp-title { margin: 14px 0 0; font: 700 19px/1.3 'Inter', sans-serif; letter-spacing: -0.01em; color: #111318; }
+        .slp-lead { margin: 6px 0 0; font: 400 14px/1.5 'Inter', sans-serif; color: #4B5563; }
+        .slp-checks { list-style: none; margin: 14px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+        .slp-checks li { display: flex; gap: 9px; font: 400 14px/1.4 'Inter', sans-serif; color: #374151; }
+        .slp-checks li::before { content: '\2713'; flex: none; font-weight: 700; color: #1F7A3F; }
+        .slp-cta {
+            width: 100%; margin-top: 16px; min-height: 50px; border: 0; border-radius: 10px;
+            background: #FF8B42; color: #0F172A; font: 700 16px 'Inter', sans-serif; cursor: pointer;
         }
-        .book-call-btn:hover { background: #f0f7ff; }
-        .book-call-btn svg { flex: none; }
-        /* Results card: desktop-only parts hidden by default (phones/tablets unchanged). */
-        .book-call-card--results .bc-desk { display: none; }
-        /* Desktop only = wide AND a mouse/trackpad. Tablets (coarse pointer) keep the
-           production card at every width, per the owner (2026-09-21). */
+        .slp-cta:hover { background: #FF9A5C; }
+        .slp-cta:disabled { opacity: 0.6; cursor: default; }
+        .slp-credit { margin: 10px 0 0; text-align: center; font: 400 12.5px/1.4 'Inter', sans-serif; color: #1F5F35; }
+        .slp-fine { margin: 6px 0 0; text-align: center; font: 400 12px/1.4 'Inter', sans-serif; color: #6B7280; }
+        .slp-desk { display: none; }
         @media (min-width: 960px) and (hover: hover) and (pointer: fine) {
-            /* Two columns: report on the left, consult card top-right (330 px rail). */
+            /* Two columns: report on the left, SLP card top-right (330 px rail). */
             #step4 .ob-panel-left.showing-results .asmt-results { max-width: 1080px; position: relative; padding-right: 358px; box-sizing: border-box; }
-            #asmtResults .book-call-card--results {
-                position: absolute; top: 0; right: 0; width: 330px; margin: 0;
-                display: flex; flex-direction: column; align-items: stretch; gap: 0;
-                background: #fff; border: 1px solid #dbe6f3; border-radius: 12px; padding: 16px 18px 18px;
-            }
-            #asmtResults .book-call-card--results .bc-mob { display: none; }
-            #asmtResults .book-call-card--results .bc-desk { display: block; }
-            #asmtResults .book-call-card--results .book-call-copy { order: 1; }
-            #asmtResults .book-call-card--results .book-call-btn { order: 2; width: 100%; height: 42px; margin-top: 14px; }
-            /* Added elements — values from the exported Claude Design "Results page.dc.html" (2026-09-21). */
-            #asmtResults .book-call-card--results .book-call-next { order: 3; margin-top: 14px; text-align: center; font: 400 11.5px/1.35 'Inter', sans-serif; color: #6B7280; }
-            #asmtResults .book-call-card--results .book-call-heads { order: 4; margin-top: 14px; padding-top: 13px; border-top: 1px solid #EEF0F2; gap: 10px; }
-            #asmtResults .book-call-card--results .book-call-heads-note { flex: 1; min-width: 0; font: 400 11.5px/1.35 'Inter', sans-serif; color: #6B7280; text-wrap: pretty; }
-            #asmtResults .book-call-card--results .book-call-eyebrow { font: 600 10px/1 'Inter', sans-serif; letter-spacing: 0.12em; text-transform: uppercase; color: #96590F; margin-bottom: 5px; }
-            #asmtResults .book-call-card--results .book-call-title { font: 700 16px/1.3 'Inter', sans-serif; letter-spacing: -0.01em; color: #111318; text-wrap: pretty; }
-            #asmtResults .book-call-card--results .book-call-lead { margin-top: 5px; font: 400 12.5px/1.45 'Inter', sans-serif; color: #6B7280; text-wrap: pretty; }
-            #asmtResults .book-call-card--results .book-call-checks { list-style: none; margin: 14px 0 0; padding: 0; display: flex; flex-direction: column; gap: 7px; }
-            #asmtResults .book-call-card--results .book-call-checks li { display: flex; gap: 8px; font: 400 12.5px/1.35 'Inter', sans-serif; color: #3F4750; }
-            #asmtResults .book-call-card--results .book-call-checks li::before { content: '\2713'; flex: none; font-weight: 700; color: #1F7A3F; }
+            #asmtResults .slp-strip { display: none; }
+            #asmtResults .slp-card--results { position: absolute; top: 0; right: 0; width: 330px; margin: 0; padding: 20px 22px 18px; }
+            #asmtResults .slp-card--results .slp-desk { display: inline; }
+            #asmtResults .slp-card--results .slp-mob { display: none; }
+            #asmtResults .slp-card--results .slp-id img { width: 72px; height: 72px; }
+            #asmtResults .slp-card--results .slp-title { font-size: 18px; margin-top: 16px; }
+            #asmtResults .slp-card--results .slp-lead { font-size: 13px; }
+            #asmtResults .slp-card--results .slp-checks li { font-size: 13px; }
+            #asmtResults .slp-card--results .slp-cta { min-height: 48px; font-size: 15px; }
         }
-        /* Inline pricing view: card tracks the testimonial strip's width caps. */
-        .asmt-pricing-view .book-call-card { max-width: 680px; margin: 14px auto 0; }
-        #step4 .ob-panel-left.showing-pricing .book-call-card { max-width: 600px; }
-        @media (max-width: 640px) {
-            .book-call-card { flex-wrap: wrap; gap: 12px; padding: 14px 16px; }
-            .book-call-heads img { width: 40px; height: 40px; }
-            .book-call-heads img + img { margin-left: -13px; }
-            .book-call-btn { flex-basis: 100%; height: 42px; font-size: 14px; }
+        /* Checkout sheet: bottom sheet on phones, centred dialog on wider screens. */
+        .slp-backdrop {
+            position: fixed; inset: 0; z-index: 100000; background: rgba(15,23,42,0.55);
+            display: none; align-items: flex-end; justify-content: center;
         }
+        .slp-backdrop.open { display: flex; }
+        .slp-sheet {
+            width: 100%; max-width: 480px; max-height: 92vh; max-height: 92dvh; overflow-y: auto; box-sizing: border-box;
+            background: #fff; border-radius: 18px 18px 0 0; padding: 10px 18px calc(22px + env(safe-area-inset-bottom));
+            font-family: 'Inter', sans-serif; color: #111318; text-align: left; -webkit-overflow-scrolling: touch;
+        }
+        @media (min-width: 640px) { .slp-backdrop { align-items: center; } .slp-sheet { border-radius: 16px; padding-bottom: 22px; } }
+        .slp-handle { display: block; margin: 0 auto; width: 40px; height: 4px; border-radius: 2px; background: #D1D5DB; }
+        .slp-head { margin-top: 12px; display: flex; align-items: center; gap: 12px; }
+        .slp-head img { width: 48px; height: 48px; border-radius: 50%; object-fit: cover; flex: none; }
+        .slp-head h2 { margin: 0; flex: 1; font: 700 18px/1.3 'Inter', sans-serif; letter-spacing: -0.01em; }
+        .slp-close { flex: none; width: 44px; height: 44px; margin-right: -10px; border: 0; background: none; color: #6B7280; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+        .slp-body { display: flex; flex-direction: column; }
+        .slp-label { display: block; margin-top: 18px; font: 600 14px/1.3 'Inter', sans-serif; color: #111318; }
+        .slp-input {
+            display: block; width: 100%; height: 48px; margin-top: 8px; box-sizing: border-box; padding: 0 14px;
+            border: 1px solid #CBD5E1; border-radius: 10px; background: #fff; color: #111318; font: 400 16px 'Inter', sans-serif;
+        }
+        .slp-help { margin: 8px 0 0; font: 400 12.5px/1.45 'Inter', sans-serif; color: #6B7280; }
+        .slp-consent { margin-top: 18px; display: flex; gap: 10px; align-items: flex-start; font: 400 13px/1.45 'Inter', sans-serif; color: #374151; cursor: pointer; }
+        .slp-consent input { width: 20px; height: 20px; margin: 0; flex: none; accent-color: #0F172A; }
+        .slp-summary { margin-top: 18px; padding: 14px; border: 1px solid #E5E7EB; border-radius: 12px; display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
+        .slp-summary b { font: 600 13.5px/1.35 'Inter', sans-serif; display: block; }
+        .slp-summary small { font: 400 12px 'Inter', sans-serif; color: #6B7280; }
+        .slp-summary strong { font: 800 16px 'Inter', sans-serif; white-space: nowrap; }
+        .slp-pay-wrap { margin-top: 14px; }
+        .slp-or { display: flex; align-items: center; gap: 10px; margin: 14px 0 10px; font: 400 12px 'Inter', sans-serif; color: #6B7280; }
+        .slp-or::before, .slp-or::after { content: ''; flex: 1; height: 1px; background: #E5E7EB; }
+        .slp-err { margin: 10px 0 0; font: 500 13px/1.4 'Inter', sans-serif; color: #B42318; }
+        .slp-err:empty { display: none; }
+        .slp-fineprint { margin: 12px 0 0; font: 400 11.5px/1.5 'Inter', sans-serif; color: #6B7280; }
+        .slp-link { display: block; margin: 14px auto 0; padding: 12px; background: none; border: 0; font: 600 14px 'Inter', sans-serif; color: #0F172A; text-decoration: underline; cursor: pointer; }
+        .slp-done { text-align: center; padding: 18px 6px 6px; }
+        .slp-done-photo { position: relative; width: 96px; height: 96px; margin: 0 auto; }
+        .slp-done-photo img { width: 96px; height: 96px; border-radius: 50%; object-fit: cover; display: block; }
+        .slp-done-photo span { position: absolute; right: -2px; bottom: -2px; width: 32px; height: 32px; border-radius: 50%; background: #1F7A3F; border: 3px solid #fff; display: flex; align-items: center; justify-content: center; }
+        .slp-done h3 { margin: 22px 0 0; font: 700 23px/1.25 'Inter', sans-serif; letter-spacing: -0.01em; }
+        .slp-done p { margin: 10px 0 0; font: 400 15px/1.55 'Inter', sans-serif; color: #4B5563; }
+        .slp-due { margin-top: 20px; padding: 16px; border: 1px solid #E5E7EB; border-radius: 12px; text-align: left; display: flex; flex-direction: column; gap: 4px; }
+        .slp-due small { font: 600 12px 'Inter', sans-serif; letter-spacing: 0.08em; color: #6B7280; text-transform: uppercase; }
+        .slp-due b { font: 700 17px 'Inter', sans-serif; }
+        .slp-due span { font: 400 13.5px 'Inter', sans-serif; color: #4B5563; overflow-wrap: anywhere; }
         .cell-play-btn {
             display: inline-flex; align-items: center; gap: 3px; margin-top: 2px;
             padding: 3px 7px; border: none; border-radius: 4px; font-size: 11px;
@@ -1953,11 +1986,11 @@
         @media (min-width: 960px) and (hover: hover) and (pointer: fine) {
             .assessment-container:has(#step4.active) { max-width: min(1560px, 100vw - 64px); width: 100%; }
             #step4 .ob-panel-left.showing-results .asmt-results { max-width: 1480px; padding-right: 388px; }
-            #asmtResults .book-call-card--results { width: 360px; }
+            #asmtResults .slp-card--results { width: 360px; }
         }
         @media (min-width: 1280px) and (hover: hover) and (pointer: fine) {
             #step4 .ob-panel-left.showing-results .asmt-results { padding-right: 420px; }
-            #asmtResults .book-call-card--results { width: 380px; padding: 18px 20px 20px; }
+            #asmtResults .slp-card--results { width: 380px; }
         }
 
         /* ===== Inline pricing (light theme — matches the white assessment panel) =====
@@ -2450,7 +2483,8 @@
             .obw-sub { font-size: 12px; }
             .obw-cta { padding: 13px 18px; min-height: 48px; font-size: 14px; }
             .asmt-results-cta { padding: 13px 18px; min-height: 48px; font-size: 14px; width: auto; margin: 20px 18px 0; }
-            #asmtResults .book-call-card { width: auto; margin: 14px 18px 0; }
+            #asmtResults .slp-card { width: auto; margin: 16px 18px 6px; }
+            #asmtResults .slp-strip { width: auto; margin: 0 18px 14px; }
             #asmtResults .asmt-app-card { width: auto; margin: 14px 18px 0; }
             .obw-opt { padding: 12px 14px; min-height: 48px; }
         }
@@ -3498,6 +3532,15 @@
                   <div class="asmt-results" id="asmtResults" style="display:none;">
                     <h2 class="asmt-results-title">Your /s/ Sound Analysis</h2>
                     <p class="asmt-results-sub">Tap a category to see the words and hear your recordings.</p>
+                    <button type="button" class="slp-strip" onclick="slpOpen('results_strip')">
+                      <img src="/lispspeechclinic/images/slp-mary-young.jpg?v=20261201" alt="" width="40" height="40">
+                      <span class="slp-strip-copy">
+                        <span class="slp-strip-title">Want a licensed SLP to check your report?</span>
+                        <span class="slp-strip-sub">Mary Young, M.A., CCC-SLP &middot; $39 &middot; within 24 hours</span>
+                      </span>
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
+                    </button>
+                    <div class="asmt-results-scroll">
                     <div id="voiceAnalysisContent"></div>
                     <!-- iPhone/iPad only (nav.js lispPlatform): app card, Claude Design "Lisp free test → app handoff" -->
                     <section class="asmt-app-card" id="lisp-app-results" aria-labelledby="asmtAppTitle" style="display:none;">
@@ -3516,33 +3559,31 @@
                       </div>
                       <p class="asmt-share-status" id="shareParentStatus"></p>
                     </div>
+                    <!-- SLP-verified report card (2026-12, replaces the book-a-call card).
+                         Phones/tablets: here, above Continue. Desktop (>=960): top-right rail. -->
+                    <section class="slp-card slp-card--results" id="slpCard" aria-labelledby="slpCardTitle">
+                      <div class="slp-id">
+                        <img src="/lispspeechclinic/images/slp-mary-young.jpg?v=20261201" alt="Mary Young" width="64" height="64">
+                        <div class="slp-id-text">
+                          <span class="slp-name">Mary Young, M.A., CCC-SLP</span>
+                          <span class="slp-cred">Licensed speech-language pathologist &middot; Provo, Utah</span>
+                          <span class="slp-bio"><span class="slp-mob">Adult articulation. Former adjunct professor.</span><span class="slp-desk">Private practice with adults on articulation. Former adjunct professor and clinical supervisor.</span></span>
+                        </div>
+                      </div>
+                      <h3 class="slp-title" id="slpCardTitle"><span class="slp-mob">Get your report verified by a licensed SLP</span><span class="slp-desk">Get your report verified by a licensed speech-language pathologist</span></h3>
+                      <p class="slp-lead">Mary listens to the recordings behind this report, checks each observation, and adds her own notes.</p>
+                      <ul class="slp-checks">
+                        <li>Corrects any observation that&rsquo;s off</li>
+                        <li>Notes on what to practice first</li>
+                        <li>Emailed to you within 24 hours</li>
+                      </ul>
+                      <button type="button" class="slp-cta" onclick="slpOpen('results_card')">Verify my report &middot; $39</button>
+                      <p class="slp-credit" data-slp-credit hidden>Start a yearly plan in the app within 7 days and your $39 comes off.</p>
+                      <p class="slp-fine">One-time. No subscription.</p>
+                    </section>
+                    </div>
                     <button type="button" class="asmt-results-cta" onclick="goToPricing()">Continue →</button>
                     <p class="asmt-results-subnote" id="asmtPlansSubnote">From $75/month &middot; Cancel anytime</p>
-                    <!-- Results-page consult card. Phones/tablets: unchanged row at the
-                         bottom. Desktop (>=960): the same card sits top-right beside the
-                         title (Claude Design "Results page", 2026-09-21) with the
-                         eyebrow, lead sentence, checklist and next-opening line. -->
-                    <div class="book-call-card book-call-card--results">
-                      <div class="book-call-heads">
-                        <img src="/lispspeechclinic/images/coach-3.jpg?v=20260831" alt="" width="44" height="44">
-                        <img src="/lispspeechclinic/images/coach-sufi.jpg?v=20260831" alt="" width="44" height="44">
-                        <img src="/lispspeechclinic/images/coach-jack.jpg?v=20260831" alt="" width="44" height="44">
-                        <span class="book-call-heads-note bc-desk">3 speech coaches available this week</span>
-                      </div>
-                      <div class="book-call-copy">
-                        <div class="book-call-eyebrow bc-desk">Not sure what this means?</div>
-                        <div class="book-call-title"><span class="bc-mob">Not sure? Walk through your report with our speech coach</span><span class="bc-desk">Walk through your report with a speech coach</span></div>
-                        <div class="book-call-sub bc-mob">Free 10-min call &middot; no commitment</div>
-                        <div class="book-call-lead bc-desk">A speech coach reads your results with you and tells you which sounds to work on first.</div>
-                        <ul class="book-call-checks bc-desk">
-                          <li>10 minutes, free</li>
-                          <li>No commitment, no card needed</li>
-                          <li>Leave with a practice plan</li>
-                        </ul>
-                      </div>
-                      <div class="book-call-next bc-desk" id="bookCallNext" hidden></div>
-                      <button type="button" class="book-call-btn" onclick="openBookCall('results')"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2.5" y="6" width="13" height="12" rx="2.5"></rect><path d="M15.5 10.5l6-3v9l-6-3z"></path></svg>Book a call</button>
-                    </div>
                   </div>
                   <!-- Inline pricing (mirrors pricing.html exactly — shown in the left panel on Continue) -->
                   <div class="asmt-pricing-view" id="asmtPricing" style="display:none;">
@@ -3709,18 +3750,6 @@
                             <button id="asmtGlobalCta" class="cta" type="button">Start 6-month program</button>
                         </div>
 
-                        <div class="book-call-card">
-                          <div class="book-call-heads">
-                            <img src="/lispspeechclinic/images/coach-3.jpg?v=20260831" alt="" width="44" height="44">
-                            <img src="/lispspeechclinic/images/coach-sufi.jpg?v=20260831" alt="" width="44" height="44">
-                        <img src="/lispspeechclinic/images/coach-jack.jpg?v=20260831" alt="" width="44" height="44">
-                          </div>
-                          <div class="book-call-copy">
-                            <div class="book-call-title">Not ready to commit $448?</div>
-                            <div class="book-call-sub">Book a free 10-min consult with our speech coach</div>
-                          </div>
-                          <button type="button" class="book-call-btn" onclick="openBookCall('pricing')"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2.5" y="6" width="13" height="12" rx="2.5"></rect><path d="M15.5 10.5l6-3v9l-6-3z"></path></svg>Book a call</button>
-                        </div>
 
                         <figure class="testimonial-strip">
                             <div class="review-head">
@@ -5065,40 +5094,6 @@
             dialog.addEventListener('click', (e) => { if (e.target === dialog) dialog.hidden = true; });
         }
         if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', camBindConsent); else camBindConsent();
-
-        // ---- Consult card: "Next opening" line (desktop results card) ----
-        // Live Calendly availability via the backend (GET ?calendly=next), shown
-        // in the visitor's local time. No slot / no token → a neutral line, never
-        // an invented time. Cached in sessionStorage for 5 minutes.
-        function bookCallRenderNext(iso) {
-            const el = document.getElementById('bookCallNext');
-            if (!el) return;
-            if (!iso) { el.textContent = 'Same-day slots usually available'; el.hidden = false; return; }
-            const t = new Date(iso), now = new Date();
-            const tomorrow = new Date(now); tomorrow.setDate(now.getDate() + 1);
-            const when = t.toDateString() === now.toDateString() ? 'today'
-                : t.toDateString() === tomorrow.toDateString() ? 'tomorrow'
-                : t.toLocaleDateString(undefined, { weekday: 'long' });
-            const time = t.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
-            el.textContent = `Next opening ${when}, ${time}`;
-            el.hidden = false;
-        }
-        async function bookCallNextOpening() {
-            if (!document.getElementById('bookCallNext')) return;
-            try {
-                const cached = JSON.parse(sessionStorage.getItem('lispCalendlyNext') || 'null');
-                if (cached && Date.now() - cached.at < 5 * 60000) { bookCallRenderNext(cached.next); return; }
-            } catch (e) {}
-            let next = null;
-            try {
-                const r = await fetch(GCP_ANALYZE_URL + '?calendly=next', { method: 'GET' });
-                if (r.ok) { const d = await r.json(); next = (d && d.next) || null; }
-            } catch (e) {}
-            try { sessionStorage.setItem('lispCalendlyNext', JSON.stringify({ at: Date.now(), next })); } catch (e) {}
-            bookCallRenderNext(next);
-        }
-        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bookCallNextOpening); else bookCallNextOpening();
-        setInterval(bookCallNextOpening, 5 * 60000);
 
         // ---- Fit the recording panel to the viewport (strict responsive PWA) ----
         // The design's proportions are kept; when the viewport is shorter than the
@@ -7426,58 +7421,144 @@
         }
 
         // =============================================
-        // BOOK-A-CALL — Calendly popup on the consult cards (results + pricing
-        // views). Widget assets load lazily on first click. A completed booking
-        // fires `call_booked`, which drives the PostHog confirmation-email
-        // workflow (same email infra as the campaign sends).
+        // SLP-VERIFIED REPORT (2026-12) — replaces the book-a-call consult cards.
+        // $39 one-time, Stripe (Express Checkout: Apple Pay / Google Pay / Link,
+        // card fallback) inside our own sheet. PILOT (founder, 2026-12-01): every
+        // request goes to Mary Young, no state check yet; the buyer's location is
+        // recorded (from /api/geo) so state routing can be added after the pilot.
+        // Backend: gcp-function-slp-review (intent / webhook).
         // =============================================
-        var CALENDLY_EVENT_URL = 'https://calendly.com/sufi-topspeech/consult';
-        var _calendlyLoading = null;
-        function loadCalendly() {
-            if (window.Calendly) return Promise.resolve();
-            if (_calendlyLoading) return _calendlyLoading;
-            _calendlyLoading = new Promise(function (resolve, reject) {
-                var css = document.createElement('link');
-                css.rel = 'stylesheet'; css.href = 'https://assets.calendly.com/assets/external/widget.css';
-                document.head.appendChild(css);
-                var s = document.createElement('script');
-                s.src = 'https://assets.calendly.com/assets/external/widget.js';
-                s.onload = resolve; s.onerror = function () { _calendlyLoading = null; reject(new Error('calendly load failed')); };
-                document.head.appendChild(s);
-            });
-            return _calendlyLoading;
-        }
-        async function openBookCall(surface) {
-            try { posthog.capture('book_call_click', { surface: surface }, { transport: 'sendBeacon' }); } catch (e) {}
-            try { gtag('event', 'book_call_click', { event_category: 'conversion', event_label: surface }); } catch (e) {}
+        var SLP_API = 'https://slpreview-9267895976.us-central1.run.app';
+        var SLP_STRIPE_PK = '';            // set at launch (pk_live_...); empty = the sheet says payments open soon
+        var SLP_CREDIT_ON = false;         // true once App Store offer codes for the yearly-plan credit exist
+        var slp = { stripe: null, elements: null, mounted: false, busy: false, geo: null };
+        function slpTrack(ev, props) { try { posthog.capture(ev, props || {}); } catch (e) {} try { gtag('event', ev, { event_category: 'slp_verify' }); } catch (e) {} }
+        function slpEl(id) { return document.getElementById(id); }
+        function slpEmailGuess() {
             var ident = {};
             try { ident = window.getLispIdentityPayload ? window.getLispIdentityPayload() : {}; } catch (e) {}
-            var name = (localStorage.getItem('lispUserFirstName') || localStorage.getItem('assessmentUserName') || '').trim();
-            var email = ident.email || localStorage.getItem('assessmentUserEmail') || '';
-            try {
-                await loadCalendly();
-                window.Calendly.initPopupWidget({
-                    url: CALENDLY_EVENT_URL + '?hide_gdpr_banner=1',
-                    prefill: { name: name, email: email }
-                });
-            } catch (err) {
-                window.open(CALENDLY_EVENT_URL, '_blank'); // widget blocked/offline — plain tab beats a dead button
-            }
+            return (ident.email || localStorage.getItem('assessmentUserEmail') || '').trim();
         }
-        window.addEventListener('message', function (e) {
-            if (typeof e.origin !== 'string' || !/https:\/\/([a-z0-9-]+\.)?calendly\.com$/.test(e.origin)) return;
-            if (!e.data || e.data.event !== 'calendly.event_scheduled') return;
-            var ident = {};
-            try { ident = window.getLispIdentityPayload ? window.getLispIdentityPayload() : {}; } catch (e2) {}
-            var p = e.data.payload || {};
+        function slpGeo() {
+            if (slp.geo) return Promise.resolve(slp.geo);
+            return fetch('/api/geo').then(function (r) { return r.json(); }).then(function (d) { slp.geo = d || {}; return slp.geo; }).catch(function () { slp.geo = {}; return slp.geo; });
+        }
+        function slpOpen(surface) {
+            slpTrack('slp_verify_click', { surface: surface });
+            var bd = slpEl('slpSheet');
+            bd.classList.add('open'); bd.setAttribute('aria-hidden', 'false');
+            document.documentElement.style.overflow = 'hidden';
+            if (!slpEl('slpEmail').value) slpEl('slpEmail').value = slpEmailGuess();
+            slpGeo();
+            slpMountPayment();
+        }
+        function slpClose() {
+            var bd = slpEl('slpSheet');
+            bd.classList.remove('open'); bd.setAttribute('aria-hidden', 'true');
+            document.documentElement.style.overflow = '';
+        }
+        function slpErr(msg) { slpEl('slpErr').textContent = msg || ''; }
+        function slpValidate() {
+            var em = slpEl('slpEmail').value.trim();
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)) return 'Enter the email where we should send your verified report.';
+            if (!slpEl('slpConsent').checked) return 'Tick the box to agree to share your recordings with Mary.';
+            var rec = {};
+            try { rec = JSON.parse(localStorage.getItem('wordRecordings') || '{}') || {}; } catch (e) {}
+            if (!Object.keys(rec).length) return 'We can’t find your recordings on this device. Take the test on this device first.';
+            return '';
+        }
+        function slpLoadStripe() {
+            if (window.Stripe) return Promise.resolve();
+            return new Promise(function (resolve, reject) {
+                var s = document.createElement('script'); s.src = 'https://js.stripe.com/v3/';
+                s.onload = resolve; s.onerror = function () { reject(new Error('stripe load failed')); };
+                document.head.appendChild(s);
+            });
+        }
+        async function slpMountPayment() {
+            if (slp.mounted) return;
+            slp.mounted = true;
+            if (!SLP_STRIPE_PK) { slpErr('Payments open soon. Check back shortly.'); slpEl('slpPay').disabled = true; return; }
+            try { await slpLoadStripe(); } catch (e) { slp.mounted = false; slpErr('The payment form didn’t load. Check your connection and try again.'); return; }
+            slp.stripe = window.Stripe(SLP_STRIPE_PK);
+            slp.elements = slp.stripe.elements({
+                mode: 'payment', amount: 3900, currency: 'usd', paymentMethodTypes: ['card', 'link'],
+                appearance: { theme: 'stripe', variables: { colorPrimary: '#0F172A', fontFamily: 'Inter, system-ui, sans-serif', borderRadius: '10px' } },
+                fonts: [{ cssSrc: 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap' }]
+            });
+            var ece = slp.elements.create('expressCheckout', { buttonHeight: 48, buttonType: { applePay: 'buy', googlePay: 'buy' } });
+            ece.on('ready', function (ev) {
+                var m = ev.availablePaymentMethods || {}, any = false;
+                for (var k in m) if (m[k]) any = true;
+                slpEl('slpOr').hidden = !any;
+            });
+            ece.on('click', function (ev) {
+                var msg = slpValidate();
+                if (msg) { slpErr(msg); return; }  // not resolving keeps the wallet sheet closed
+                slpErr(''); ev.resolve();
+            });
+            ece.on('confirm', function () { slpConfirm('express'); });
+            ece.mount('#slpExpress');
+            slp.elements.create('payment', { layout: 'tabs', wallets: { applePay: 'never', googlePay: 'never' } }).mount('#slpPayment');
+        }
+        function slpPayload() {
+            var rec = {}, report = null, ident = {}, g = slp.geo || {};
+            try { rec = JSON.parse(localStorage.getItem('wordRecordings') || '{}') || {}; } catch (e) {}
+            try { report = JSON.parse(localStorage.getItem('analysisResult') || 'null'); } catch (e) {}
+            try { ident = window.getLispIdentityPayload ? window.getLispIdentityPayload() : {}; } catch (e) {}
+            var tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {}
+            return {
+                email: slpEl('slpEmail').value.trim(),
+                consent: true, consentText: slpEl('slpConsentText').textContent.trim(),
+                firstName: (localStorage.getItem('lispUserFirstName') || localStorage.getItem('assessmentUserName') || '').trim(),
+                country: g.country || '', region: g.region || '', tz: tz,
+                recordings: rec, report: report, identity: ident,
+                test: (function () { try { return new URLSearchParams(location.search).get('test') === '1'; } catch (e) { return false; } })()
+            };
+        }
+        async function slpConfirm(via) {
+            if (slp.busy || !slp.elements) return;
+            var msg = slpValidate(); if (msg) { slpErr(msg); return; }
+            slp.busy = true; slpErr(''); slpEl('slpPay').disabled = true;
+            slpTrack('slp_pay_start', { via: via });
             try {
-                posthog.capture('call_booked', {
-                    calendly_event_uri: (p.event && p.event.uri) || '',
-                    calendly_invitee_uri: (p.invitee && p.invitee.uri) || '',
-                    email: ident.email || localStorage.getItem('assessmentUserEmail') || ''
-                }, { transport: 'sendBeacon' });
-            } catch (e3) {}
-            try { gtag('event', 'call_booked', { event_category: 'conversion' }); } catch (e4) {}
+                var sub = await slp.elements.submit();
+                if (sub.error) throw sub.error;
+                await slpGeo();
+                var payload = slpPayload();
+                var r = await fetch(SLP_API + '?action=intent', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+                var d = {}; try { d = await r.json(); } catch (e) {}
+                if (!r.ok || !d.clientSecret) throw new Error(d.error || 'We couldn’t start the payment. Try again.');
+                var res = await slp.stripe.confirmPayment({
+                    elements: slp.elements, clientSecret: d.clientSecret, redirect: 'if_required',
+                    confirmParams: { receipt_email: payload.email, return_url: location.origin + location.pathname + '?slp_order=' + encodeURIComponent(d.orderId) }
+                });
+                if (res.error) throw res.error;
+                slpTrack('slp_pay_success', { via: via, order_id: d.orderId, country: payload.country, region: payload.region });
+                slpDone(payload.email);
+            } catch (e) {
+                slpErr((e && e.message) || 'Payment didn’t go through. Try again.');
+                slpTrack('slp_pay_error', { via: via, message: String((e && e.message) || '').slice(0, 120) });
+            } finally { slp.busy = false; slpEl('slpPay').disabled = false; }
+        }
+        function slpDone(email) {
+            var due = new Date(Date.now() + 24 * 3600 * 1000);
+            var when = due.toLocaleDateString(undefined, { weekday: 'long' }) + ', ' + due.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+            slpEl('slpDue').textContent = 'By ' + when;
+            slpEl('slpDueEmail').textContent = 'at ' + email;
+            slpEl('slpStepForm').hidden = true; slpEl('slpStepDone').hidden = false;
+            slpEl('slpSheetTitle').textContent = 'Payment received';
+        }
+        document.addEventListener('DOMContentLoaded', function () {
+            var bd = slpEl('slpSheet');
+            if (bd) bd.addEventListener('click', function (e) { if (e.target === bd) slpClose(); });
+            document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && bd && bd.classList.contains('open')) slpClose(); });
+            if (SLP_CREDIT_ON) document.querySelectorAll('[data-slp-credit]').forEach(function (n) { n.hidden = false; });
+            var card = slpEl('slpCard');
+            if (card && 'IntersectionObserver' in window) {
+                var seen = false;
+                new IntersectionObserver(function (es) { es.forEach(function (x) { if (x.isIntersecting && !seen) { seen = true; slpTrack('slp_card_view', {}); } }); }, { threshold: 0.5 }).observe(card);
+            }
         });
 
         function goToPricing() {
@@ -9295,6 +9376,46 @@
             if (window.posthog && posthog.onFeatureFlags) posthog.onFeatureFlags(resolve);
         })();
     </script>
+    <!-- SLP-verified report: checkout sheet (2026-12) -->
+    <div class="slp-backdrop" id="slpSheet" aria-hidden="true">
+      <div class="slp-sheet" role="dialog" aria-modal="true" aria-labelledby="slpSheetTitle">
+        <span class="slp-handle" aria-hidden="true"></span>
+        <div class="slp-head">
+          <img src="/lispspeechclinic/images/slp-mary-young.jpg?v=20261201" alt="Mary Young" width="48" height="48">
+          <h2 id="slpSheetTitle">Verify your report with Mary Young, M.A., CCC-SLP</h2>
+          <button type="button" class="slp-close" aria-label="Close" onclick="slpClose()"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+        </div>
+        <div id="slpStepForm">
+          <div class="slp-body" id="slpBody">
+            <div id="slpCovered">
+              <label class="slp-label" for="slpEmail" style="margin-top: 8px;">Where should we send your verified report?</label>
+              <input class="slp-input" id="slpEmail" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com">
+              <p class="slp-help">It arrives at this address within 24 hours.</p>
+              <label class="slp-consent"><input type="checkbox" id="slpConsent"><span id="slpConsentText">I agree to share my test recordings (audio, and video if I recorded it) and my report with Mary Young, M.A., CCC-SLP. I&rsquo;m 18 or older, or my parent or guardian agrees.</span></label>
+              <div class="slp-summary"><span><b>Report verification by a licensed speech-language pathologist</b><small>One-time. No subscription.</small></span><strong>$39.00</strong></div>
+              <div class="slp-pay-wrap">
+                <div id="slpExpress"></div>
+                <div class="slp-or" id="slpOr" hidden>or pay by card</div>
+                <div id="slpPayment"></div>
+                <button type="button" class="slp-cta" id="slpPay" onclick="slpConfirm('card')">Pay $39 and send my report to Mary</button>
+                <p class="slp-err" id="slpErr" role="alert"></p>
+              </div>
+              <p class="slp-fineprint">For teens and adults. Mary reviews the recordings and report from this test. It does not replace an in-person visit with a speech-language pathologist.</p>
+            </div>
+          </div>
+          <button type="button" class="slp-link" onclick="slpClose()">Back to my report</button>
+        </div>
+        <div class="slp-done" id="slpStepDone" hidden>
+          <div class="slp-done-photo"><img src="/lispspeechclinic/images/slp-mary-young.jpg?v=20261201" alt="Mary Young" width="96" height="96"><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span></div>
+          <h3>Your report is with Mary Young</h3>
+          <p>She will listen to your recordings and check each observation in your report.</p>
+          <div class="slp-due"><small>Your verified report arrives</small><b id="slpDue"></b><span id="slpDueEmail"></span></div>
+          <p data-slp-credit hidden>We emailed you a code: start a yearly plan in the TopSpeech app within 7 days and your $39 comes off.</p>
+          <p>There is nothing else you need to do.</p>
+          <button type="button" class="slp-link" onclick="slpClose()">Back to my report</button>
+        </div>
+      </div>
+    </div>
     <!-- Start of HubSpot Embed Code -->
     <script type="text/javascript" id="hs-script-loader" async defer src="//js-na2.hs-scripts.com/247241182.js"></script>
     <!-- End of HubSpot Embed Code -->
