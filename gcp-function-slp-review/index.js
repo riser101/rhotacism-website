@@ -13,7 +13,16 @@
 //        -> marks the order paid (idempotent), emails the buyer a confirmation
 //           and the founder the review request.
 //
-// Env: STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, SMTP_USER, SMTP_PASS,
+// Reviewer dashboard (topspeech.health/slp/), Firebase ID token in
+// "Authorization: Bearer <token>"; allowed = email in SLP_EMAILS (verified) or a
+// `slp: true` custom claim:
+//   GET  ?action=queue           -> paid + completed orders (newest first)
+//   GET  ?action=order&id=<id>   -> order + report + recordings
+//   POST ?action=submit          { id, rows: [{ key, verdict, judgment, observation, note }],
+//                                  practiceFirst, notes }
+//        -> saves the review, emails the verified report to the buyer, marks completed.
+//
+// Env: STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, SMTP_USER, SMTP_PASS, SLP_EMAILS,
 //      NOTIFY_TO (default founder@topspeech.health), BUCKET, FIRESTORE_PROJECT_ID.
 
 require('dotenv').config();
@@ -34,6 +43,9 @@ const SMTP_PASS = process.env.SMTP_PASS;
 const NOTIFY_TO = process.env.NOTIFY_TO || 'founder@topspeech.health';
 const REPLY_TO = process.env.REPLY_TO || 'founder@topspeech.health';
 
+const SLP_EMAILS = (process.env.SLP_EMAILS || 'maryyoungslp@gmail.com')
+  .split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
+const APP_URL = 'https://apps.apple.com/app/id6751569088?ppid=25953659-1662-49e0-9bf3-036161ce27df';
 const PRICE_CENTS = 3900;
 const SLP = { id: 'mary-young', name: 'Mary Young', creds: 'M.A., CCC-SLP' };
 const MAX_BODY_BYTES = 20 * 1024 * 1024;
@@ -53,8 +65,8 @@ function cors(req, res) {
     res.set('Access-Control-Allow-Origin', o);
     res.set('Vary', 'Origin');
   }
-  res.set('Access-Control-Allow-Methods', 'POST, OPTIONS');
-  res.set('Access-Control-Allow-Headers', 'Content-Type');
+  res.set('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+  res.set('Access-Control-Allow-Headers', 'Content-Type, Authorization');
 }
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -200,14 +212,208 @@ async function webhook(req, res) {
   }
 }
 
+// ---------------------------------------------------------------------------
+// Reviewer dashboard
+// ---------------------------------------------------------------------------
+async function reviewer(req) {
+  const m = /^Bearer (.+)$/.exec(req.get('authorization') || '');
+  if (!m) return null;
+  // Local end-to-end tests only: SLP_TEST_TOKEN is never set on the deployed function.
+  const testToken = process.env.SLP_TEST_TOKEN || '';
+  if (testToken.length >= 32 && m[1] === testToken) return { uid: 'local-test', email: 'local-test@topspeech.health' };
+  try {
+    const d = await admin.auth().verifyIdToken(m[1]);
+    const email = String(d.email || '').toLowerCase();
+    if (d.slp === true) return { uid: d.uid, email: email || d.uid };
+    if (email && d.email_verified && SLP_EMAILS.includes(email)) return { uid: d.uid, email };
+  } catch (e) { /* invalid/expired token */ }
+  return null;
+}
+
+// One flat list of reviewable lines from the stored analysis result.
+function reportRows(report) {
+  const rows = [];
+  const cats = (report && Array.isArray(report.categories)) ? report.categories : [];
+  cats.forEach((c) => {
+    (Array.isArray(c.rows) ? c.rows : []).forEach((r, i) => {
+      const isSentence = !!r.sentence;
+      rows.push({
+        key: `${c.id}:${i}`,
+        category: c.title || '',
+        label: isSentence ? r.sentence : (r.word || ''),
+        position: r.position || '',
+        judgment: r.judgment || '',
+        observation: isSentence ? (r.mistakes || '') : (r.observation || ''),
+        audioKey: isSentence ? r.sentence : r.word,
+      });
+    });
+  });
+  return rows;
+}
+function spontaneous(report) {
+  const cats = (report && Array.isArray(report.categories)) ? report.categories : [];
+  const c = cats.find((x) => x.type === 'spontaneous' && x.spontaneous);
+  return c ? { summary: c.spontaneous.summary || '', notes: c.spontaneous.notes || [] } : null;
+}
+async function readJson(path) {
+  try {
+    const [buf] = await admin.storage().bucket().file(path).download();
+    return JSON.parse(buf.toString('utf8'));
+  } catch (e) { return null; }
+}
+const gsPath = (u) => String(u || '').replace(/^gs:\/\/[^/]+\//, '');
+const tsIso = (v) => (v && typeof v.toDate === 'function') ? v.toDate().toISOString() : (v instanceof Date ? v.toISOString() : (v || null));
+
+async function listQueue() {
+  const snap = await admin.firestore().collection('slp-reviews').where('status', 'in', ['paid', 'completed']).limit(300).get();
+  const out = snap.docs.map((d) => {
+    const o = d.data();
+    return {
+      id: d.id, status: o.status, firstName: o.firstName || '', geo: o.geo || {}, words: o.words || 0, test: !!o.test,
+      paidAt: tsIso(o.paidAt), dueAt: tsIso(o.dueAt), completedAt: tsIso(o.completedAt), reviewer: o.review ? o.review.by : '',
+    };
+  });
+  out.sort((a, b) => String(b.paidAt || '').localeCompare(String(a.paidAt || '')));
+  return out;
+}
+
+async function getOrder(id) {
+  const snap = await admin.firestore().collection('slp-reviews').doc(id).get();
+  if (!snap.exists) return null;
+  const o = snap.data();
+  if (!['paid', 'completed'].includes(o.status)) return null;
+  const [report, recordings] = await Promise.all([readJson(gsPath(o.files && o.files.report)), readJson(gsPath(o.files && o.files.recordings))]);
+  return {
+    id, status: o.status, firstName: o.firstName || '', geo: o.geo || {}, test: !!o.test,
+    paidAt: tsIso(o.paidAt), dueAt: tsIso(o.dueAt), completedAt: tsIso(o.completedAt),
+    rows: reportRows(report), spontaneous: spontaneous(report), recordings: recordings || {}, review: o.review || null,
+  };
+}
+
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const JUDGMENTS = ['Accurate', 'Interdental lisp', 'Dentalized lisp', 'Lateral lisp', 'Palatal lisp', 'Other'];
+
+function verifiedEmail(first, rows, review) {
+  const byKey = {};
+  review.rows.forEach((r) => { byKey[r.key] = r; });
+  const confirmed = review.rows.filter((r) => r.verdict === 'correct').length;
+  const corrected = review.rows.length - confirmed;
+  const lines = rows.map((r) => {
+    const v = byKey[r.key] || {};
+    const ok = v.verdict === 'correct';
+    const check = ok
+      ? '<span style="color:#1F7A3F;font-weight:600">&#10003; Confirmed</span>'
+      : `<span style="color:#93590F;font-weight:600">Corrected:</span> ${esc(v.judgment)}${v.observation ? '<br><span style="color:#374151">' + esc(v.observation) + '</span>' : ''}`;
+    const note = v.note ? `<div style="margin-top:6px;color:#374151"><i>Mary:</i> ${esc(v.note)}</div>` : '';
+    return `<tr><td style="padding:10px 8px;border-top:1px solid #EEF0F2;vertical-align:top;font-weight:700">${esc(r.label)}</td>`
+      + `<td style="padding:10px 8px;border-top:1px solid #EEF0F2;vertical-align:top;color:#4B5563">${esc(r.judgment)}${r.observation ? '<br>' + esc(r.observation) : ''}</td>`
+      + `<td style="padding:10px 8px;border-top:1px solid #EEF0F2;vertical-align:top">${check}${note}</td></tr>`;
+  }).join('');
+  const html = `<!doctype html><html><body style="margin:0;background:#F3F4F6;font-family:Inter,Arial,sans-serif;color:#111318">
+<div style="max-width:640px;margin:0 auto;padding:24px 16px">
+<div style="background:#fff;border:1px solid #E5E7EB;border-radius:12px;padding:28px 24px">
+<p style="margin:0 0 14px;font-size:15px;line-height:1.6">Hi ${esc(first || 'there')},</p>
+<p style="margin:0 0 14px;font-size:15px;line-height:1.6">${esc(SLP.name)}, ${esc(SLP.creds)}, listened to your recordings and checked each observation in your lisp report. She confirmed ${confirmed} and corrected ${corrected}.</p>
+<div style="margin:18px 0;padding:16px;background:#F8FAFC;border:1px solid #E5E7EB;border-radius:10px">
+<div style="font-size:12px;font-weight:700;letter-spacing:.08em;color:#6B7280;text-transform:uppercase">What to practice first</div>
+<div style="margin-top:6px;font-size:15px;line-height:1.6;white-space:pre-line">${esc(review.practiceFirst)}</div></div>
+<table role="presentation" cellspacing="0" cellpadding="0" style="width:100%;border-collapse:collapse;font-size:13.5px;line-height:1.5">
+<tr><th align="left" style="padding:8px;font-size:11px;letter-spacing:.06em;color:#6B7280;text-transform:uppercase">Word</th><th align="left" style="padding:8px;font-size:11px;letter-spacing:.06em;color:#6B7280;text-transform:uppercase">Our report</th><th align="left" style="padding:8px;font-size:11px;letter-spacing:.06em;color:#6B7280;text-transform:uppercase">Mary's check</th></tr>
+${lines}</table>
+${review.notes ? `<div style="margin-top:18px;font-size:15px;line-height:1.6"><b>More from Mary</b><div style="white-space:pre-line">${esc(review.notes)}</div></div>` : ''}
+<p style="margin:22px 0 0;font-size:14px;line-height:1.6"><b>${esc(SLP.name)}, ${esc(SLP.creds)}</b><br><span style="color:#4B5563">Licensed speech-language pathologist</span></p>
+<p style="margin:18px 0 0;font-size:14px;line-height:1.6">Practice every day in the <a href="${APP_URL}" style="color:#0F172A">TopSpeech app</a>. Questions? Reply to this email and a person will answer.</p>
+</div>
+<p style="margin:14px 4px 0;font-size:11.5px;line-height:1.5;color:#6B7280">This review covers the recordings from your free lisp test. It is educational and does not replace an in-person visit with a speech-language pathologist.</p>
+</div></body></html>`;
+  const text = [
+    `Hi ${first || 'there'},`, '',
+    `${SLP.name}, ${SLP.creds}, listened to your recordings and checked each observation in your lisp report. She confirmed ${confirmed} and corrected ${corrected}.`, '',
+    'What to practice first:', review.practiceFirst, '',
+    ...rows.map((r) => {
+      const v = byKey[r.key] || {};
+      return `- ${r.label}: ${v.verdict === 'correct' ? 'Confirmed' : 'Corrected to ' + v.judgment + (v.observation ? ' (' + v.observation + ')' : '')}${v.note ? ' | Mary: ' + v.note : ''}`;
+    }),
+    ...(review.notes ? ['', 'More from Mary:', review.notes] : []), '',
+    `${SLP.name}, ${SLP.creds}`, 'Licensed speech-language pathologist', '',
+    'This review covers the recordings from your free lisp test. It is educational and does not replace an in-person visit with a speech-language pathologist.',
+  ].join('\n');
+  return { html, text };
+}
+
+async function submitReview(who, body) {
+  const id = str(body.id, 64);
+  const ref = admin.firestore().collection('slp-reviews').doc(id);
+  const snap = await ref.get();
+  if (!snap.exists) return [404, { error: 'Order not found.' }];
+  const o = snap.data();
+  if (o.status === 'completed') return [409, { error: 'This report was already sent.' }];
+  if (o.status !== 'paid') return [400, { error: 'This order is not paid.' }];
+  const report = await readJson(gsPath(o.files && o.files.report));
+  const rows = reportRows(report);
+  const given = {};
+  (Array.isArray(body.rows) ? body.rows : []).forEach((r) => { if (r && r.key) given[String(r.key)] = r; });
+  const clean = [];
+  for (const r of rows) {
+    const g = given[r.key];
+    if (!g || !['correct', 'incorrect'].includes(g.verdict)) return [400, { error: `Mark "${r.label}" as correct or needs a fix.` }];
+    const row = { key: r.key, verdict: g.verdict, note: str(g.note, 1000) };
+    if (g.verdict === 'incorrect') {
+      row.judgment = JUDGMENTS.includes(g.judgment) ? g.judgment : 'Other';
+      row.observation = str(g.observation, 1000);
+      if (!row.observation) return [400, { error: `Add the corrected observation for "${r.label}".` }];
+    }
+    clean.push(row);
+  }
+  const review = { rows: clean, practiceFirst: str(body.practiceFirst, 2000), notes: str(body.notes, 4000), by: who.email };
+  if (!review.practiceFirst) return [400, { error: 'Add what they should practice first.' }];
+
+  // Claim the order first so a double click can't send twice.
+  const claimed = await admin.firestore().runTransaction(async (tx) => {
+    const s = await tx.get(ref);
+    if (s.data().status !== 'paid') return false;
+    tx.update(ref, { status: 'completed', review, completedAt: admin.firestore.FieldValue.serverTimestamp() });
+    return true;
+  });
+  if (!claimed) return [409, { error: 'This report was already sent.' }];
+
+  const first = o.firstName ? o.firstName.split(/\s+/)[0] : '';
+  const mail = verifiedEmail(first, rows, review);
+  const tag = o.test ? '[TEST] ' : '';
+  try {
+    await sendMail({ to: o.email, subject: `${tag}Your lisp report, checked by ${SLP.name}, ${SLP.creds}`, html: mail.html, text: mail.text });
+    await ref.update({ emailedAt: admin.firestore.FieldValue.serverTimestamp() });
+  } catch (e) {
+    console.error('report email failed', id, e);
+    await ref.update({ status: 'paid', emailError: String(e.message || e).slice(0, 300) });
+    return [502, { error: 'The review was saved but the email failed. Try sending again.' }];
+  }
+  await sendMail({ to: NOTIFY_TO, subject: `${tag}Review sent: ${o.email} (by ${who.email})`, text: `Order ${id} reviewed by ${who.email} and emailed to ${o.email}.` }).catch(() => {});
+  return [200, { ok: true, sentTo: o.email }];
+}
+
 functions.http('slpReview', async (req, res) => {
   const action = (req.query && req.query.action) || '';
   if (action === 'webhook') return webhook(req, res);
   cors(req, res);
   if (req.method === 'OPTIONS') return res.status(204).send('');
-  if (req.method !== 'POST') return res.status(405).json({ error: 'POST only' });
-  if (Number(req.get('content-length') || 0) > MAX_BODY_BYTES) return res.status(413).json({ error: 'Too large' });
   try {
+    if (['queue', 'order', 'submit'].includes(action)) {
+      const who = await reviewer(req);
+      if (!who) return res.status(403).json({ error: 'This account doesn\u2019t have reviewer access.' });
+      if (action === 'queue' && req.method === 'GET') return res.json({ reviewer: who.email, orders: await listQueue() });
+      if (action === 'order' && req.method === 'GET') {
+        const o = await getOrder(str(req.query.id, 64));
+        return o ? res.json(o) : res.status(404).json({ error: 'Order not found.' });
+      }
+      if (action === 'submit' && req.method === 'POST') {
+        const [code, out] = await submitReview(who, req.body || {});
+        return res.status(code).json(out);
+      }
+      return res.status(405).json({ error: 'method' });
+    }
+    if (req.method !== 'POST') return res.status(405).json({ error: 'POST only' });
+    if (Number(req.get('content-length') || 0) > MAX_BODY_BYTES) return res.status(413).json({ error: 'Too large' });
     if (action === 'intent') {
       const [code, out] = await createIntent(req.body || {});
       return res.status(code).json(out);

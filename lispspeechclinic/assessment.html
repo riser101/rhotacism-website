@@ -7428,7 +7428,8 @@
         // recorded (from /api/geo) so state routing can be added after the pilot.
         // Backend: gcp-function-slp-review (intent / webhook).
         // =============================================
-        var SLP_API = 'https://slpreview-9267895976.us-central1.run.app';
+        // Local testing only: ?slpapi=http://localhost:8080 points the sheet at a local function.
+        var SLP_API = (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).get('slpapi')) || 'https://slpreview-9267895976.us-central1.run.app';
         var SLP_STRIPE_PK = '';            // set at launch (pk_live_...); empty = the sheet says payments open soon
         var SLP_CREDIT_ON = false;         // true once App Store offer codes for the yearly-plan credit exist
         var slp = { stripe: null, elements: null, mounted: false, busy: false, geo: null };

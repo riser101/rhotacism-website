@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <title>SLP reviews · TopSpeech Health</title>
+    <link rel="icon" href="/favicon.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root { --ink: #111318; --muted: #4B5563; --soft: #6B7280; --line: #E5E7EB; --bg: #F6F7F9; --ok: #1F7A3F; --okbg: #EEF8F1; --fix: #93590F; --fixbg: #FFF4E0; --cta: #FF8B42; }
+        * { box-sizing: border-box; }
+        body { margin: 0; background: var(--bg); color: var(--ink); font: 400 15px/1.5 'Inter', system-ui, sans-serif; }
+        button, input, select, textarea { font: inherit; color: inherit; }
+        a { color: var(--ink); }
+        header { background: #111318; color: #fff; }
+        .bar { max-width: 960px; margin: 0 auto; padding: 14px 20px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+        .brand { font-weight: 700; }
+        .brand span { color: #9CA3AF; font-weight: 500; }
+        .who { display: flex; align-items: center; gap: 12px; font-size: 13px; color: #D1D5DB; }
+        .who button { background: none; border: 1px solid #4B5563; color: #fff; border-radius: 8px; padding: 6px 12px; cursor: pointer; }
+        main { max-width: 960px; margin: 0 auto; padding: 24px 20px 80px; }
+        h1 { margin: 0 0 6px; font-size: 24px; letter-spacing: -0.01em; }
+        .sub { margin: 0 0 20px; color: var(--muted); }
+        .panel { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 22px; }
+        .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 0 18px; border-radius: 10px; border: 1px solid #CBD5E1; background: #fff; font-weight: 600; cursor: pointer; }
+        .btn.primary { background: var(--cta); border-color: var(--cta); color: #0F172A; }
+        .btn.dark { background: #111318; border-color: #111318; color: #fff; }
+        .btn:disabled { opacity: .55; cursor: default; }
+        .center { text-align: center; }
+        .err { color: #B42318; font-weight: 500; margin: 12px 0 0; }
+        .err:empty { display: none; }
+        .list { display: flex; flex-direction: column; gap: 10px; }
+        .order { display: flex; align-items: center; gap: 14px; justify-content: space-between; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; cursor: pointer; text-align: left; width: 100%; }
+        .order:hover { border-color: #94A3B8; }
+        .order b { display: block; }
+        .order small { color: var(--soft); }
+        .chip { display: inline-block; font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px; white-space: nowrap; }
+        .chip.todo { background: #FFF1D6; color: #93590F; }
+        .chip.late { background: #FDE4E4; color: #B42318; }
+        .chip.done { background: var(--okbg); color: var(--ok); }
+        .chip.test { background: #E0E7FF; color: #3730A3; margin-left: 6px; }
+        .empty { color: var(--soft); padding: 28px; text-align: center; background: #fff; border: 1px dashed var(--line); border-radius: 12px; }
+        .back { background: none; border: 0; padding: 0; margin: 0 0 14px; color: var(--muted); cursor: pointer; font-weight: 500; }
+        .meta { display: flex; gap: 18px; flex-wrap: wrap; color: var(--muted); font-size: 13.5px; margin: 0 0 18px; }
+        .howto { background: #F8FAFC; border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; font-size: 14px; color: var(--muted); margin-bottom: 18px; }
+        .cat { margin: 26px 0 10px; font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--soft); }
+        .row { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 16px; margin-bottom: 10px; }
+        .row.ok { border-color: #A7D8B7; }
+        .row.fix { border-color: #F2C98A; }
+        .row-top { display: flex; gap: 14px; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; }
+        .word { font-size: 17px; font-weight: 700; }
+        .pos { color: var(--soft); font-size: 13px; margin-left: 6px; font-weight: 500; }
+        audio { height: 36px; max-width: 100%; }
+        .noaudio { font-size: 12.5px; color: var(--soft); }
+        .ours { margin-top: 10px; font-size: 14px; color: var(--muted); }
+        .ours b { color: var(--ink); }
+        .verdict { margin-top: 12px; display: flex; gap: 8px; flex-wrap: wrap; }
+        .verdict label { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px; border: 1px solid #CBD5E1; border-radius: 10px; cursor: pointer; font-weight: 600; font-size: 14px; background: #fff; }
+        .verdict input { accent-color: #111318; width: 18px; height: 18px; margin: 0; }
+        .verdict label.on-ok { background: var(--okbg); border-color: #A7D8B7; color: var(--ok); }
+        .verdict label.on-fix { background: var(--fixbg); border-color: #F2C98A; color: var(--fix); }
+        .fixbox { margin-top: 12px; display: grid; gap: 10px; }
+        .field label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+        select, textarea, input[type=text] { width: 100%; border: 1px solid #CBD5E1; border-radius: 10px; padding: 10px 12px; background: #fff; font-size: 15px; }
+        textarea { min-height: 70px; resize: vertical; }
+        .note-toggle { margin-top: 10px; background: none; border: 0; padding: 0; color: var(--muted); font-size: 13.5px; text-decoration: underline; cursor: pointer; }
+        .summary-box { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 16px; color: var(--muted); font-size: 14px; }
+        .final { margin-top: 26px; }
+        .final .field { margin-bottom: 14px; }
+        .final .field label { font-size: 15px; }
+        .progress { color: var(--soft); font-size: 13.5px; margin: 10px 0 0; }
+        .confirm { margin-top: 14px; padding: 16px; border: 1px solid #F2C98A; background: var(--fixbg); border-radius: 12px; }
+        .confirm p { margin: 0 0 12px; }
+        .actions { display: flex; gap: 10px; flex-wrap: wrap; }
+        .sent { text-align: center; padding: 40px 20px; }
+        .sent .tick { width: 56px; height: 56px; border-radius: 50%; background: var(--ok); color: #fff; display: inline-flex; align-items: center; justify-content: center; }
+        .readonly .verdict, .readonly .note-toggle { display: none; }
+        [hidden] { display: none !important; }
+    </style>
+</head>
+<body>
+<header>
+    <div class="bar">
+        <div class="brand">TopSpeech Health <span>· SLP reviews</span></div>
+        <div class="who" id="who" hidden><span id="whoEmail"></span><button type="button" id="signOut">Sign out</button></div>
+    </div>
+</header>
+<main>
+    <!-- Sign in -->
+    <section id="vSignin" hidden>
+        <div class="panel center" style="max-width:440px;margin:40px auto 0">
+            <h1>Reviewer sign-in</h1>
+            <p class="sub">Sign in with the Google account we have on file for you.</p>
+            <button type="button" class="btn dark" id="googleBtn" style="width:100%">Continue with Google</button>
+            <p class="err" id="signinErr"></p>
+        </div>
+    </section>
+
+    <!-- Queue -->
+    <section id="vQueue" hidden>
+        <h1>Reports to review</h1>
+        <p class="sub">Each one is due 24 hours after payment. Open a report, listen, check each line, then send it.</p>
+        <div class="list" id="queue"></div>
+        <p class="err" id="queueErr"></p>
+    </section>
+
+    <!-- Review -->
+    <section id="vReview" hidden>
+        <button type="button" class="back" id="backBtn">← All reports</button>
+        <h1 id="rTitle">Report</h1>
+        <div class="meta" id="rMeta"></div>
+        <div class="howto" id="rHow">For each line, play the recording and decide whether our observation is right. If it isn&rsquo;t, choose the correct judgment and write the observation the way you&rsquo;d want the person to read it. Notes are optional. When every line is marked, add what they should practice first and send.</div>
+        <div id="rRows"></div>
+        <div id="rSpont"></div>
+        <div class="final" id="rFinal">
+            <div class="field">
+                <label for="practiceFirst">What should they practice first?</label>
+                <textarea id="practiceFirst" placeholder="For example: keep the tongue tip behind the top teeth on /s/ at the start of words, starting with &ldquo;sun&rdquo; and &ldquo;sock&rdquo;."></textarea>
+            </div>
+            <div class="field">
+                <label for="moreNotes">Anything else? <span style="font-weight:400;color:var(--soft)">(optional)</span></label>
+                <textarea id="moreNotes"></textarea>
+            </div>
+            <button type="button" class="btn primary" id="reviewBtn">Review and send</button>
+            <p class="progress" id="progress"></p>
+            <div class="confirm" id="confirmBox" hidden>
+                <p id="confirmText"></p>
+                <div class="actions">
+                    <button type="button" class="btn primary" id="sendBtn">Send to buyer</button>
+                    <button type="button" class="btn" id="cancelBtn">Keep editing</button>
+                </div>
+            </div>
+            <p class="err" id="reviewErr"></p>
+        </div>
+        <div class="sent" id="rSent" hidden>
+            <div class="tick"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></div>
+            <h1 style="margin-top:16px">Sent</h1>
+            <p class="sub" id="sentText"></p>
+            <button type="button" class="btn" id="sentBack">Back to all reports</button>
+        </div>
+    </section>
+
+    <section id="vLoading"><p class="sub center" style="margin-top:60px">Loading&hellip;</p></section>
+</main>
+
+<script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js';
+    import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signOut } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js';
+
+    const SAME_ORIGIN_AUTH_HOSTS = ['topspeech.health', 'www.topspeech.health', 'rhotacism-website-git-staging-yousuf-syeds-projects.vercel.app'];
+    const app = initializeApp({
+        apiKey: 'AIzaSyAMttgCdssC5eilsw08XcS5QxNURmvXhNg',
+        authDomain: SAME_ORIGIN_AUTH_HOSTS.includes(location.hostname) ? location.hostname : 'rollr-academy.firebaseapp.com',
+        projectId: 'rollr-academy',
+        storageBucket: 'rollr-academy.firebasestorage.app',
+        messagingSenderId: '9267895976',
+        appId: '1:9267895976:web:65729695ff15eb81526c9d'
+    });
+    const auth = getAuth(app);
+    // Local testing points at a local function (?api=http://localhost:8080).
+    const qs = new URLSearchParams(location.search);
+    const API = (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && qs.get('api')) || 'https://slpreview-9267895976.us-central1.run.app';
+    // Local end-to-end tests only (localhost + ?devtoken=): skips Google sign-in.
+    const DEV_TOKEN = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? qs.get('devtoken') : null;
+
+    const $ = (id) => document.getElementById(id);
+    const views = ['vSignin', 'vQueue', 'vReview', 'vLoading'];
+    const show = (v) => views.forEach((x) => { $(x).hidden = x !== v; });
+    const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const JUDGMENTS = ['Accurate', 'Interdental lisp', 'Dentalized lisp', 'Lateral lisp', 'Palatal lisp', 'Other'];
+    let current = null;
+
+    async function api(path, opts = {}) {
+        const token = DEV_TOKEN || await auth.currentUser.getIdToken();
+        const r = await fetch(API + path, { ...opts, headers: { ...(opts.headers || {}), Authorization: 'Bearer ' + token, ...(opts.body ? { 'Content-Type': 'application/json' } : {}) } });
+        let d = {}; try { d = await r.json(); } catch (e) {}
+        if (!r.ok) { const e = new Error(d.error || ('Request failed (' + r.status + ')')); e.status = r.status; throw e; }
+        return d;
+    }
+    function fmtWhen(iso) {
+        if (!iso) return '';
+        return new Date(iso).toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+    }
+    function dueChip(o) {
+        if (o.status === 'completed') return '<span class="chip done">Sent</span>';
+        if (!o.dueAt) return '<span class="chip todo">To review</span>';
+        const ms = new Date(o.dueAt) - Date.now();
+        if (ms < 0) return '<span class="chip late">Overdue</span>';
+        const h = Math.floor(ms / 3600000), m = Math.floor((ms % 3600000) / 60000);
+        return `<span class="chip todo">Due in ${h}h ${m}m</span>`;
+    }
+    const place = (g) => [g && g.region, g && g.country].filter(Boolean).join(', ') || 'Location unknown';
+
+    async function loadQueue() {
+        show('vLoading');
+        try {
+            const d = await api('?action=queue');
+            const box = $('queue');
+            const open = d.orders.filter((o) => o.status === 'paid');
+            const done = d.orders.filter((o) => o.status === 'completed').slice(0, 20);
+            const card = (o) => `<button type="button" class="order" data-id="${esc(o.id)}"><span><b>${esc(o.firstName || 'Buyer')}${o.test ? '<span class="chip test">Test</span>' : ''}</b><small>${esc(place(o.geo))} · paid ${esc(fmtWhen(o.paidAt))} · ${o.words} recordings</small></span>${dueChip(o)}</button>`;
+            box.innerHTML = (open.length ? open.map(card).join('') : '<div class="empty">Nothing to review right now.</div>')
+                + (done.length ? '<div class="cat">Sent</div>' + done.map(card).join('') : '');
+            box.querySelectorAll('.order').forEach((b) => b.addEventListener('click', () => openOrder(b.dataset.id)));
+            show('vQueue');
+        } catch (e) {
+            if (e.status === 403 && !DEV_TOKEN) { $('signinErr').textContent = 'This Google account doesn’t have reviewer access. Sign in with the account we have on file for you.'; await signOut(auth); return; }
+            $('queueErr').textContent = e.message; show('vQueue');
+        }
+    }
+
+    function audioSrc(b64) {
+        if (!b64) return '';
+        if (b64.startsWith('data:')) return b64;
+        const mime = b64.startsWith('GkXf') ? 'audio/webm' : (b64.startsWith('AAAA') ? 'audio/mp4' : 'audio/webm');
+        return `data:${mime};base64,${b64}`;
+    }
+
+    async function openOrder(id) {
+        show('vLoading');
+        let o;
+        try { o = await api('?action=order&id=' + encodeURIComponent(id)); } catch (e) { $('queueErr').textContent = e.message; show('vQueue'); return; }
+        current = o;
+        const done = o.status === 'completed';
+        $('rTitle').textContent = `Report for ${o.firstName || 'buyer'}` + (o.test ? ' (test)' : '');
+        $('rMeta').innerHTML = `<span>${esc(place(o.geo))}</span><span>Paid ${esc(fmtWhen(o.paidAt))}</span><span>${done ? 'Sent ' + esc(fmtWhen(o.completedAt)) : 'Due ' + esc(fmtWhen(o.dueAt))}</span>`;
+        $('rHow').hidden = done;
+        const prev = {};
+        if (o.review && o.review.rows) o.review.rows.forEach((r) => { prev[r.key] = r; });
+        let cat = '', html = '';
+        o.rows.forEach((r, i) => {
+            if (r.category !== cat) { cat = r.category; html += `<div class="cat">${esc(cat)}</div>`; }
+            const src = audioSrc(o.recordings[r.audioKey]);
+            const p = prev[r.key] || {};
+            html += `<div class="row" data-key="${esc(r.key)}">
+                <div class="row-top"><div><span class="word">${esc(r.label)}</span>${r.position ? `<span class="pos">${esc(r.position)}</span>` : ''}</div>
+                ${src ? `<audio controls preload="none" src="${src}"></audio>` : '<span class="noaudio">No recording saved for this line</span>'}</div>
+                <div class="ours">Our report: <b>${esc(r.judgment || '—')}</b>${r.observation ? ' · ' + esc(r.observation) : ''}</div>
+                ${done ? `<div class="ours" style="color:var(--ink)">${p.verdict === 'correct' ? '<b style="color:var(--ok)">Confirmed</b>' : `<b style="color:var(--fix)">Corrected:</b> ${esc(p.judgment)} · ${esc(p.observation)}`}${p.note ? '<br>Note: ' + esc(p.note) : ''}</div>` : `
+                <div class="verdict" role="radiogroup" aria-label="Is our observation right for ${esc(r.label)}?">
+                    <label><input type="radio" name="v${i}" value="correct"> Correct</label>
+                    <label><input type="radio" name="v${i}" value="incorrect"> Needs a fix</label>
+                </div>
+                <div class="fixbox" hidden>
+                    <div class="field"><label for="j${i}">Correct judgment</label><select id="j${i}">${JUDGMENTS.map((j) => `<option${j === 'Accurate' && r.judgment !== 'Accurate' ? ' selected' : ''}>${j}</option>`).join('')}</select></div>
+                    <div class="field"><label for="o${i}">Observation (the person reads this)</label><textarea id="o${i}"></textarea></div>
+                </div>
+                <button type="button" class="note-toggle">Add a note</button>
+                <div class="field notebox" hidden style="margin-top:10px"><label for="n${i}">Note for this line (optional)</label><textarea id="n${i}"></textarea></div>`}
+            </div>`;
+        });
+        $('rRows').innerHTML = html;
+        $('rSpont').innerHTML = o.spontaneous ? `<div class="cat">Spontaneous sample</div><div class="summary-box">${esc(o.spontaneous.summary)}<br><small>No recording is kept for this part.</small></div>` : '';
+        $('rFinal').hidden = done; $('rSent').hidden = true; $('confirmBox').hidden = true; $('reviewErr').textContent = '';
+        $('practiceFirst').value = ''; $('moreNotes').value = '';
+        if (done) $('rSpont').insertAdjacentHTML('beforeend', `<div class="cat">What to practice first</div><div class="summary-box" style="white-space:pre-line">${esc(o.review.practiceFirst)}</div>${o.review.notes ? `<div class="cat">Other notes</div><div class="summary-box" style="white-space:pre-line">${esc(o.review.notes)}</div>` : ''}`);
+        document.querySelectorAll('#rRows .row').forEach((row) => {
+            row.querySelectorAll('input[type=radio]').forEach((inp) => inp.addEventListener('change', () => {
+                const fix = inp.value === 'incorrect';
+                row.classList.toggle('ok', !fix); row.classList.toggle('fix', fix);
+                row.querySelector('.fixbox').hidden = !fix;
+                row.querySelectorAll('.verdict label').forEach((l) => { const v = l.querySelector('input'); l.className = v.checked ? (v.value === 'correct' ? 'on-ok' : 'on-fix') : ''; });
+                updateProgress();
+            }));
+            const nt = row.querySelector('.note-toggle');
+            if (nt) nt.addEventListener('click', () => { row.querySelector('.notebox').hidden = false; nt.hidden = true; });
+        });
+        updateProgress();
+        show('vReview');
+        window.scrollTo(0, 0);
+    }
+
+    function collect() {
+        const rows = [];
+        let missing = null;
+        current.rows.forEach((r, i) => {
+            const v = document.querySelector(`input[name="v${i}"]:checked`);
+            if (!v) { if (!missing) missing = r.label; return; }
+            const row = { key: r.key, verdict: v.value, note: ($('n' + i).value || '').trim() };
+            if (v.value === 'incorrect') { row.judgment = $('j' + i).value; row.observation = ($('o' + i).value || '').trim(); }
+            rows.push(row);
+        });
+        return { rows, missing };
+    }
+    function updateProgress() {
+        if (!current || current.status === 'completed') return;
+        const n = current.rows.length, marked = document.querySelectorAll('#rRows input[type=radio]:checked').length;
+        $('progress').textContent = `${marked} of ${n} lines marked.`;
+    }
+
+    $('reviewBtn').addEventListener('click', () => {
+        $('reviewErr').textContent = '';
+        const { rows, missing } = collect();
+        if (missing) { $('reviewErr').textContent = `Mark “${missing}” as correct or needs a fix.`; return; }
+        const bad = rows.find((r) => r.verdict === 'incorrect' && !r.observation);
+        if (bad) { const lbl = current.rows.find((x) => x.key === bad.key).label; $('reviewErr').textContent = `Write the corrected observation for “${lbl}”.`; return; }
+        if (!$('practiceFirst').value.trim()) { $('reviewErr').textContent = 'Add what they should practice first.'; return; }
+        const fixes = rows.filter((r) => r.verdict === 'incorrect').length;
+        $('confirmText').textContent = `You confirmed ${rows.length - fixes} and corrected ${fixes}. This emails the verified report to ${current.firstName || 'the buyer'} now and can’t be undone.`;
+        $('confirmBox').hidden = false;
+    });
+    $('cancelBtn').addEventListener('click', () => { $('confirmBox').hidden = true; });
+    $('sendBtn').addEventListener('click', async () => {
+        const { rows } = collect();
+        $('sendBtn').disabled = true; $('reviewErr').textContent = '';
+        try {
+            const d = await api('?action=submit', { method: 'POST', body: JSON.stringify({ id: current.id, rows, practiceFirst: $('practiceFirst').value.trim(), notes: $('moreNotes').value.trim() }) });
+            $('rFinal').hidden = true; $('rSent').hidden = false;
+            $('sentText').textContent = `The verified report was emailed to ${d.sentTo}.`;
+        } catch (e) { $('reviewErr').textContent = e.message; }
+        finally { $('sendBtn').disabled = false; }
+    });
+    $('backBtn').addEventListener('click', loadQueue);
+    $('sentBack').addEventListener('click', loadQueue);
+    $('signOut').addEventListener('click', () => signOut(auth));
+    $('googleBtn').addEventListener('click', async () => {
+        $('signinErr').textContent = '';
+        const provider = new GoogleAuthProvider();
+        provider.setCustomParameters({ prompt: 'select_account' });
+        try { await signInWithPopup(auth, provider); }
+        catch (e) {
+            if (e && (e.code === 'auth/popup-blocked' || e.code === 'auth/operation-not-supported-in-this-environment')) { await signInWithRedirect(auth, provider); return; }
+            if (e && e.code !== 'auth/popup-closed-by-user') $('signinErr').textContent = 'Sign-in didn’t complete. Try again.';
+        }
+    });
+    getRedirectResult(auth).catch(() => {});
+    if (DEV_TOKEN) { $('who').hidden = false; $('whoEmail').textContent = 'Local test'; loadQueue(); }
+    else onAuthStateChanged(auth, (u) => {
+        $('who').hidden = !u;
+        if (!u) { show('vSignin'); return; }
+        $('whoEmail').textContent = u.email || 'Signed in';
+        loadQueue();
+    });
+</script>
+</body>
+</html>
