@@ -31,6 +31,11 @@ const functions = require('@google-cloud/functions-framework');
 const admin = require('firebase-admin');
 const nodemailer = require('nodemailer');
 const Stripe = require('stripe');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const { execFile } = require('child_process');
+const ffmpegPath = require('ffmpeg-static');
 
 const PROJECT = process.env.FIRESTORE_PROJECT_ID || 'rollr-academy';
 const BUCKET = process.env.BUCKET || 'rollr-academy.firebasestorage.app';
@@ -57,7 +62,10 @@ const PRICE_CENTS = 3900;
 // session's clips and face video straight from Storage (no auth header possible).
 const MEDIA_SECRET = process.env.MEDIA_SECRET || '';
 const SELF_URL = process.env.SELF_URL || 'https://slpreview-9267895976.us-central1.run.app';
-const MEDIA_PREFIXES = ['recordings/lispv3/', 'recordings/lispv3-video/'];
+// Reviewers get per-word audio and nose-to-chin video clips only, never the
+// full-face session video (data minimisation; the buyer consented to sharing
+// recordings with the SLP, and teens use this).
+const MEDIA_OK = [/^recordings\/lispv3\/[^]+$/, /^slp-reviews\/[A-Za-z0-9_]+\/clips\/[0-9]+\.mp4$/];
 function mediaUrl(path) {
   const exp = Date.now() + 6 * 3600 * 1000;
   const sig = crypto.createHmac('sha256', MEDIA_SECRET).update(path + '|' + exp).digest('hex');
@@ -311,7 +319,8 @@ async function getOrder(id, who) {
   return {
     id, status: o.status, firstName: o.firstName || '', geo: o.geo || {}, test: !!o.test,
     paidAt: tsIso(o.paidAt), dueAt: tsIso(o.dueAt), completedAt: tsIso(o.completedAt),
-    rows, spontaneous: spontaneous(report), recordings: keep, media, review: o.review || null,
+    rows, spontaneous: spontaneous(report), recordings: keep, review: o.review || null,
+    media: { ...media, mouthClips: o.mouthClips ? Object.fromEntries(Object.entries(o.mouthClips).map(([w, p]) => [w, mediaUrl(p)])) : null },
   };
 }
 
@@ -319,7 +328,7 @@ async function getOrder(id, who) {
 // metadata.sessionId), including the free-speech passage the browser never keeps,
 // and the consented face video + per-item marks (recordings/lispv3-video/<user>/).
 async function sessionMedia(ident) {
-  const out = { clips: {}, passage: null, video: null };
+  const out = { clips: {}, passage: null, hasVideo: false };
   if (!MEDIA_SECRET) return out;
   const sid = ident.sessionId || '';
   const user = ident.posthogId ? `ph_${ident.posthogId}` : (sid ? `anon_${sid}` : '');
@@ -345,17 +354,89 @@ async function sessionMedia(ident) {
     if (man) {
       const [buf] = await man.download();
       const m = JSON.parse(buf.toString('utf8'));
-      const segs = (Array.isArray(m.segments) && m.segments.length ? m.segments : [{ file: m.video, startMs: 0 }])
-        .map((s) => ({ url: mediaUrl(s.file), startMs: s.startMs || 0, durationMs: s.durationMs || 0 }));
-      out.video = { segments: segs, marks: (m.marks || []).map((k) => ({ word: k.word, type: k.type, start: k.start, end: k.end })) };
+      const segs = (Array.isArray(m.segments) && m.segments.length ? m.segments : [{ file: m.video, startMs: 0 }]);
+      out.hasVideo = segs.length > 0;
     }
   } catch (e) { console.warn('video lookup failed', e.message); }
   return out;
 }
 
+// Build per-word clips: session face video cropped to nose-to-chin (lower ~52%
+// of the frame, so the eyes are out), cut at each take's marks, with that take's
+// audio. Runs once per order (first open), results cached under slp-reviews/<id>/clips/.
+function ff(args) {
+  return new Promise((resolve, reject) => execFile(ffmpegPath, ['-hide_banner', '-loglevel', 'error', '-y', ...args], { maxBuffer: 1 << 26 },
+    (e, so, se) => (e ? reject(new Error(String(se || e.message).slice(-400))) : resolve())));
+}
+async function prepareClips(id) {
+  const ref = admin.firestore().collection('slp-reviews').doc(id);
+  const o = (await ref.get()).data();
+  if (!o) throw new Error('order not found');
+  if (o.mouthClips) return o.mouthClips;
+  const ident = o.identity || {};
+  const sid = ident.sessionId || '';
+  const user = ident.posthogId ? `ph_${ident.posthogId}` : (sid ? `anon_${sid}` : '');
+  if (!user || !sid) return {};
+  const bucket = admin.storage().bucket();
+  const [vfiles] = await bucket.getFiles({ prefix: `recordings/lispv3-video/${user}/` });
+  const man = vfiles.filter((f) => f.name.endsWith('.json') && f.name.includes(`_${sid}_face`)).sort((a, b) => (a.name < b.name ? 1 : -1))[0];
+  if (!man) return {};
+  const m = JSON.parse((await man.download())[0].toString('utf8'));
+  const segs = (Array.isArray(m.segments) && m.segments.length ? m.segments : [{ file: m.video, startMs: 0, durationMs: m.durationMs || 0 }]);
+  // Latest kept take per word.
+  const marks = {};
+  (m.marks || []).forEach((k) => { if (k && k.word && k.kept !== false && k.end > k.start) marks[k.word] = k; });
+  const [afiles] = await bucket.getFiles({ prefix: `recordings/lispv3/${user}/` });
+  const audio = {};
+  for (const f of afiles) {
+    const md = (f.metadata && f.metadata.metadata) || {};
+    if (md.sessionId !== sid || !md.word) continue;
+    const t = f.metadata.timeCreated || '';
+    if (!audio[md.word] || t > audio[md.word].t) audio[md.word] = { t, name: f.name };
+  }
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'slp-'));
+  const out = {};
+  try {
+    const cropped = [];
+    for (let i = 0; i < segs.length; i++) {
+      const src = path.join(tmp, `seg${i}.webm`), dst = path.join(tmp, `seg${i}.mp4`);
+      await bucket.file(segs[i].file).download({ destination: src });
+      await ff(['-i', src, '-vf', 'crop=iw:ih*0.52:0:ih*0.48,scale=480:-2', '-an', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '26', '-g', '15', '-movflags', '+faststart', dst]);
+      fs.unlinkSync(src);
+      cropped.push({ file: dst, startMs: segs[i].startMs || 0, durationMs: segs[i].durationMs || Infinity });
+    }
+    let n = 0;
+    for (const [word, k] of Object.entries(marks)) {
+      const seg = cropped.filter((s) => k.start >= s.startMs).sort((a, b) => b.startMs - a.startMs)[0];
+      if (!seg) continue;
+      const pre = 0.25, startS = Math.max(0, (k.start - seg.startMs) / 1000 - pre), durS = (k.end - k.start) / 1000 + pre + 0.6;
+      const args = ['-ss', startS.toFixed(3), '-t', durS.toFixed(3), '-i', seg.file];
+      const a = audio[word];
+      if (a) {
+        const af = path.join(tmp, `a${n}.webm`);
+        await bucket.file(a.name).download({ destination: af });
+        args.push('-itsoffset', String(pre), '-i', af, '-map', '0:v:0', '-map', '1:a:0', '-c:a', 'aac', '-b:a', '96k');
+      }
+      const dst = path.join(tmp, `c${n}.mp4`);
+      args.push('-c:v', 'libx264', '-preset', 'veryfast', '-crf', '26', '-movflags', '+faststart', dst);
+      try {
+        await ff(args);
+        const gs = `slp-reviews/${id}/clips/${n}.mp4`;
+        await bucket.upload(dst, { destination: gs, metadata: { contentType: 'video/mp4' }, resumable: false });
+        out[word] = gs;
+      } catch (e) { console.warn('clip failed', word, e.message); }
+      n++;
+    }
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+  await ref.set({ mouthClips: out, mouthClipsAt: admin.firestore.FieldValue.serverTimestamp() }, { merge: true });
+  return out;
+}
+
 async function streamMedia(req, res) {
   const p = String(req.query.p || ''), e = Number(req.query.e || 0), s = String(req.query.s || '');
-  if (!MEDIA_SECRET || !p || !e || Date.now() > e || !MEDIA_PREFIXES.some((x) => p.startsWith(x)) || p.includes('..')) return res.status(403).send('forbidden');
+  if (!MEDIA_SECRET || !p || !e || Date.now() > e || !MEDIA_OK.some((r) => r.test(p)) || p.includes('..')) return res.status(403).send('forbidden');
   const want = crypto.createHmac('sha256', MEDIA_SECRET).update(p + '|' + e).digest('hex');
   if (want.length !== s.length || !crypto.timingSafeEqual(Buffer.from(want), Buffer.from(s))) return res.status(403).send('forbidden');
   const file = admin.storage().bucket().file(p);
@@ -402,13 +483,10 @@ function verifiedEmail(first, rows, review) {
 <div style="background:#fff;border:1px solid #E5E7EB;border-radius:12px;padding:28px 24px">
 <p style="margin:0 0 14px;font-size:15px;line-height:1.6">Hi ${esc(first || 'there')},</p>
 <p style="margin:0 0 14px;font-size:15px;line-height:1.6">${esc(SLP.name)}, ${esc(SLP.creds)}, listened to your recordings and checked each observation in your lisp report. She confirmed ${confirmed} and corrected ${corrected}.</p>
-<div style="margin:18px 0;padding:16px;background:#F8FAFC;border:1px solid #E5E7EB;border-radius:10px">
-<div style="font-size:12px;font-weight:700;letter-spacing:.08em;color:#6B7280;text-transform:uppercase">What to practice first</div>
-<div style="margin-top:6px;font-size:15px;line-height:1.6;white-space:pre-line">${esc(review.practiceFirst)}</div></div>
 <table role="presentation" cellspacing="0" cellpadding="0" style="width:100%;border-collapse:collapse;font-size:13.5px;line-height:1.5">
 <tr><th align="left" style="padding:8px;font-size:11px;letter-spacing:.06em;color:#6B7280;text-transform:uppercase">Word</th><th align="left" style="padding:8px;font-size:11px;letter-spacing:.06em;color:#6B7280;text-transform:uppercase">Our report</th><th align="left" style="padding:8px;font-size:11px;letter-spacing:.06em;color:#6B7280;text-transform:uppercase">Mary's check</th></tr>
 ${lines}</table>
-${review.notes ? `<div style="margin-top:18px;font-size:15px;line-height:1.6"><b>More from Mary</b><div style="white-space:pre-line">${esc(review.notes)}</div></div>` : ''}
+${review.notes ? `<div style="margin-top:18px;padding:16px;background:#F8FAFC;border:1px solid #E5E7EB;border-radius:10px;font-size:15px;line-height:1.6"><b>Notes from Mary</b><div style="white-space:pre-line;margin-top:4px">${esc(review.notes)}</div></div>` : ''}
 <p style="margin:22px 0 0;font-size:14px;line-height:1.6"><b>${esc(SLP.name)}, ${esc(SLP.creds)}</b><br><span style="color:#4B5563">Licensed speech-language pathologist</span></p>
 <p style="margin:18px 0 0;font-size:14px;line-height:1.6">Practice every day in the <a href="${APP_URL}" style="color:#0F172A">TopSpeech app</a>. Questions? Reply to this email and a person will answer.</p>
 </div>
@@ -417,12 +495,11 @@ ${review.notes ? `<div style="margin-top:18px;font-size:15px;line-height:1.6"><b
   const text = [
     `Hi ${first || 'there'},`, '',
     `${SLP.name}, ${SLP.creds}, listened to your recordings and checked each observation in your lisp report. She confirmed ${confirmed} and corrected ${corrected}.`, '',
-    'What to practice first:', review.practiceFirst, '',
     ...rows.map((r) => {
       const v = byKey[r.key] || {};
       return `- ${r.label}: ${v.verdict === 'correct' ? 'Confirmed' : 'Corrected to ' + v.judgment + (v.observation ? ' (' + v.observation + ')' : '')}${v.note ? ' | Mary: ' + v.note : ''}`;
     }),
-    ...(review.notes ? ['', 'More from Mary:', review.notes] : []), '',
+    ...(review.notes ? ['', 'Notes from Mary:', review.notes] : []), '',
     `${SLP.name}, ${SLP.creds}`, 'Licensed speech-language pathologist', '',
     'This review covers the recordings from your free lisp test. It is educational and does not replace an in-person visit with a speech-language pathologist.',
   ].join('\n');
@@ -454,8 +531,7 @@ async function submitReview(who, body) {
     }
     clean.push(row);
   }
-  const review = { rows: clean, practiceFirst: str(body.practiceFirst, 2000), notes: str(body.notes, 4000), by: who.email };
-  if (!review.practiceFirst) return [400, { error: 'Add what they should practice first.' }];
+  const review = { rows: clean, notes: str(body.notes, 4000), by: who.email };
 
   // Claim the order first so a double click can't send twice.
   const claimed = await admin.firestore().runTransaction(async (tx) => {
@@ -478,7 +554,7 @@ async function submitReview(who, body) {
     return [502, { error: 'The review was saved but the email failed. Try sending again.' }];
   }
   await sendMail({ to: NOTIFY_TO, subject: `${tag}Review sent: ${o.email} (by ${who.email})`, text: `Order ${id} reviewed by ${who.email} and emailed to ${o.email}.` }).catch(() => {});
-  return [200, { ok: true, sentTo: o.email }];
+  return [200, { ok: true }]; // never hand the buyer's contact details to the reviewer
 }
 
 functions.http('slpReview', async (req, res) => {
@@ -488,13 +564,20 @@ functions.http('slpReview', async (req, res) => {
   cors(req, res);
   if (req.method === 'OPTIONS') return res.status(204).send('');
   try {
-    if (['queue', 'order', 'submit'].includes(action)) {
+    if (['queue', 'order', 'submit', 'prepare'].includes(action)) {
       const who = await reviewer(req);
       if (!who) return res.status(403).json({ error: 'This account doesn\u2019t have reviewer access.' });
       if (action === 'queue' && req.method === 'GET') return res.json({ reviewer: who.email, orders: await listQueue(who) });
       if (action === 'order' && req.method === 'GET') {
         const o = await getOrder(str(req.query.id, 64), who);
         return o ? res.json(o) : res.status(404).json({ error: 'Order not found.' });
+      }
+      if (action === 'prepare' && req.method === 'POST') {
+        const id = str((req.body || {}).id, 64);
+        const o = await getOrder(id, who); // enforces access (test orders: admins only)
+        if (!o) return res.status(404).json({ error: 'Order not found.' });
+        const clips = await prepareClips(id);
+        return res.json({ ok: true, clips: Object.keys(clips).length });
       }
       if (action === 'submit' && req.method === 'POST') {
         const [code, out] = await submitReview(who, req.body || {});

@@ -53,6 +53,7 @@
         .word { font-size: 17px; font-weight: 700; }
         .pos { color: var(--soft); font-size: 13px; margin-left: 6px; font-weight: 500; }
         audio { height: 36px; max-width: 100%; }
+        video.mouth { width: 300px; max-width: 100%; border-radius: 10px; background: #111; display: block; }
         .noaudio { font-size: 12.5px; color: var(--soft); }
         .ours { margin-top: 10px; font-size: 14px; color: var(--muted); }
         .ours b { color: var(--ink); }
@@ -111,17 +112,13 @@
         <button type="button" class="back" id="backBtn">← All reports</button>
         <h1 id="rTitle">Report</h1>
         <div class="meta" id="rMeta"></div>
-        <div class="howto" id="rHow">For each line, play the recording and decide whether our observation is right. If it isn&rsquo;t, choose the correct judgment and write the observation the way you&rsquo;d want the person to read it. Notes are optional. When every line is marked, add what they should practice first and send.</div>
+        <div class="howto" id="rHow">For each line, play the recording and decide whether our observation is right. If it isn&rsquo;t, choose the correct judgment and write the observation the way you&rsquo;d want the person to read it. Notes are optional. When every line is marked, send it.</div>
         <div id="rRows"></div>
         <div id="rSpont"></div>
         <div class="final" id="rFinal">
             <div class="field">
-                <label for="practiceFirst">What should they practice first?</label>
-                <textarea id="practiceFirst" placeholder="For example: keep the tongue tip behind the top teeth on /s/ at the start of words, starting with &ldquo;sun&rdquo; and &ldquo;sock&rdquo;."></textarea>
-            </div>
-            <div class="field">
-                <label for="moreNotes">Anything else? <span style="font-weight:400;color:var(--soft)">(optional)</span></label>
-                <textarea id="moreNotes"></textarea>
+                <label for="moreNotes">Notes for them <span style="font-weight:400;color:var(--soft)">(optional)</span></label>
+                <textarea id="moreNotes" placeholder="Anything you want them to know about their recordings."></textarea>
             </div>
             <button type="button" class="btn primary" id="reviewBtn">Review and send</button>
             <p class="progress" id="progress"></p>
@@ -232,11 +229,12 @@
         let cat = '', html = '';
         o.rows.forEach((r, i) => {
             if (r.category !== cat) { cat = r.category; html += `<div class="cat">${esc(cat)}</div>`; }
+            const clip = o.media && o.media.mouthClips && o.media.mouthClips[r.audioKey];
             const src = (o.media && o.media.clips && o.media.clips[r.audioKey]) || audioSrc(o.recordings[r.audioKey]);
             const p = prev[r.key] || {};
             html += `<div class="row" data-key="${esc(r.key)}">
                 <div class="row-top"><div><span class="word">${esc(r.label)}</span>${r.position ? `<span class="pos">${esc(r.position)}</span>` : ''}</div>
-                ${src ? `<audio controls preload="none" src="${src}"></audio>` : '<span class="noaudio">No recording saved for this line</span>'}</div>
+                ${clip ? `<video class="mouth" controls playsinline preload="metadata" controlslist="nodownload" disablepictureinpicture src="${clip}"></video>` : (src ? `<audio controls preload="none" src="${src}"></audio>` : '<span class="noaudio">No recording saved for this line</span>')}</div>
                 <div class="ours">Our report: <b>${esc(r.judgment || '—')}</b>${r.observation ? ' · ' + esc(r.observation) : ''}</div>
                 ${done ? `<div class="ours" style="color:var(--ink)">${p.verdict === 'correct' ? '<b style="color:var(--ok)">Confirmed</b>' : `<b style="color:var(--fix)">Corrected:</b> ${esc(p.judgment)} · ${esc(p.observation)}`}${p.note ? '<br>Note: ' + esc(p.note) : ''}</div>` : `
                 <div class="verdict" role="radiogroup" aria-label="Is our observation right for ${esc(r.label)}?">
@@ -253,10 +251,11 @@
         });
         $('rRows').innerHTML = html;
         const passage = o.media && o.media.passage;
-        $('rSpont').innerHTML = (o.spontaneous || passage) ? `<div class="cat">Spontaneous sample</div><div class="summary-box">${passage ? `<div style="margin-bottom:10px"><b style="color:var(--ink)">${esc(passage.word)}</b><br><audio controls preload="none" src="${passage.url}" style="width:100%;margin-top:8px"></audio></div>` : ''}${o.spontaneous ? 'Our report: ' + esc(o.spontaneous.summary) : ''}${passage ? '' : '<br><small>The recording for this part wasn\u2019t found.</small>'}</div>` : '';
+        const passageClip = passage && o.media.mouthClips && o.media.mouthClips[passage.word];
+        $('rSpont').innerHTML = (o.spontaneous || passage) ? `<div class="cat">Spontaneous sample</div><div class="summary-box">${passage ? `<div style="margin-bottom:10px"><b style="color:var(--ink)">${esc(passage.word)}</b><br>${passageClip ? `<video class="mouth" controls playsinline preload="metadata" controlslist="nodownload" disablepictureinpicture src="${passageClip}" style="margin-top:8px"></video>` : `<audio controls preload="none" src="${passage.url}" style="width:100%;margin-top:8px"></audio>`}</div>` : ''}${o.spontaneous ? 'Our report: ' + esc(o.spontaneous.summary) : ''}${passage ? '' : '<br><small>The recording for this part wasn\u2019t found.</small>'}</div>` : '';
         $('rFinal').hidden = done; $('rSent').hidden = true; $('confirmBox').hidden = true; $('reviewErr').textContent = '';
-        $('practiceFirst').value = ''; $('moreNotes').value = '';
-        if (done) $('rSpont').insertAdjacentHTML('beforeend', `<div class="cat">What to practice first</div><div class="summary-box" style="white-space:pre-line">${esc(o.review.practiceFirst)}</div>${o.review.notes ? `<div class="cat">Other notes</div><div class="summary-box" style="white-space:pre-line">${esc(o.review.notes)}</div>` : ''}`);
+        $('moreNotes').value = '';
+        if (done && o.review.notes) $('rSpont').insertAdjacentHTML('beforeend', `<div class="cat">Your notes</div><div class="summary-box" style="white-space:pre-line">${esc(o.review.notes)}</div>`);
         document.querySelectorAll('#rRows .row').forEach((row) => {
             row.querySelectorAll('input[type=radio]').forEach((inp) => inp.addEventListener('change', () => {
                 const fix = inp.value === 'incorrect';
@@ -271,6 +270,13 @@
         updateProgress();
         show('vReview');
         window.scrollTo(0, 0);
+        if (!done && o.media && o.media.hasVideo && !o.media.mouthClips && !window.__slpPreparing) {
+            window.__slpPreparing = o.id;
+            $('rHow').insertAdjacentHTML('afterend', '<div class="howto" id="rPrep">Preparing the mouth video clips for each word (about a minute). You can start listening now.</div>');
+            api('?action=prepare', { method: 'POST', body: JSON.stringify({ id: o.id }) })
+                .then(() => { window.__slpPreparing = null; if (current && current.id === o.id) openOrder(o.id); })
+                .catch(() => { window.__slpPreparing = null; const el = $('rPrep'); if (el) el.textContent = 'The video clips couldn\u2019t be prepared. The audio is below.'; });
+        }
     }
 
     function collect() {
@@ -297,9 +303,8 @@
         if (missing) { $('reviewErr').textContent = `Mark “${missing}” as correct or needs a fix.`; return; }
         const bad = rows.find((r) => r.verdict === 'incorrect' && !r.observation);
         if (bad) { const lbl = current.rows.find((x) => x.key === bad.key).label; $('reviewErr').textContent = `Write the corrected observation for “${lbl}”.`; return; }
-        if (!$('practiceFirst').value.trim()) { $('reviewErr').textContent = 'Add what they should practice first.'; return; }
         const fixes = rows.filter((r) => r.verdict === 'incorrect').length;
-        $('confirmText').textContent = `You confirmed ${rows.length - fixes} and corrected ${fixes}. This emails the verified report to ${current.firstName || 'the buyer'} now and can’t be undone.`;
+        $('confirmText').textContent = `You confirmed ${rows.length - fixes} and corrected ${fixes}. This emails the verified report to the buyer now and can’t be undone.`;
         $('confirmBox').hidden = false;
     });
     $('cancelBtn').addEventListener('click', () => { $('confirmBox').hidden = true; });
@@ -307,9 +312,9 @@
         const { rows } = collect();
         $('sendBtn').disabled = true; $('reviewErr').textContent = '';
         try {
-            const d = await api('?action=submit', { method: 'POST', body: JSON.stringify({ id: current.id, rows, practiceFirst: $('practiceFirst').value.trim(), notes: $('moreNotes').value.trim() }) });
+            const d = await api('?action=submit', { method: 'POST', body: JSON.stringify({ id: current.id, rows, notes: $('moreNotes').value.trim() }) });
             $('rFinal').hidden = true; $('rSent').hidden = false;
-            $('sentText').textContent = `The verified report was emailed to ${d.sentTo}.`;
+            $('sentText').textContent = 'The verified report was emailed to the buyer.';
         } catch (e) { $('reviewErr').textContent = e.message; }
         finally { $('sendBtn').disabled = false; }
     });
