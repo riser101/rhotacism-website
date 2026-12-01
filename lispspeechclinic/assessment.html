@@ -3828,15 +3828,11 @@
         // =============================================
         // STATE
         // =============================================
-        // Flow order (DOM step ids): recording → survey → login → analyzing.
-        // Sign-in sits AFTER the work, not before it: on the R assessment, which
-        // runs this same flow, the auth-first screen lost ~71% of everyone who
-        // opened the page (PostHog web_assessment_step_view, Aug–Sep 2026).
-        // Recording uploads key on the PostHog distinct_id, not the Firebase uid,
-        // so capture works fully anonymous. Analysis still runs AFTER sign-in —
-        // see startLispAnalysis in wizFinish — because the backend's paid-retake
-        // gate (402) keys on the identity in lispIdentityPayload().
-        const STEP_ORDER = [1, 3, 2, 4];
+        // Flow order (DOM step ids): recording → survey → analyzing. No sign-in
+        // (2026-12): the test runs on the anonymous Firebase uid, and the only email
+        // asked for is in the SLP-verify sheet (slpCaptureEmail). Step 2 (login)
+        // stays in the DOM, unused.
+        const STEP_ORDER = [1, 3, 4];
         let orderIdx = 0;
         let currentStepNum = STEP_ORDER[orderIdx]; // 1 = recording shows first
         let step4SubmitPromise = null;
@@ -6102,6 +6098,9 @@
                 survey: lispSurveyPayload(),
                 test: retakeTestMode() // QA bypass: server allows the gated run
             };
+            // The server stores the report under this uid (anonymous without sign-in);
+            // keep it so a cold reload can still poll/rehydrate it (getResultUid).
+            try { if (payload.user && payload.user.uid) localStorage.setItem('lispResultUid', payload.user.uid); } catch (e) {}
             const res = await postToBackend(payload);
             if (res && res.acoustics && typeof res.acoustics === 'object') part1Acoustics = res.acoustics;
             if (res && res.outcome && typeof res.outcome === 'object') part1Outcome = res.outcome;
@@ -6603,10 +6602,8 @@
         // PROCESSING & REDIRECT (Step 5)
         // =============================================
         async function startProcessing() {
-            // Kick off the analysis now: sign-in immediately precedes this step, so
-            // lispIdentityPayload() carries the uid/email the backend's retake gate
-            // keys on. Cleared after the first run so the supported back-from-
-            // analyzing path doesn't start a second analysis.
+            // Kick off the analysis now. Cleared after the first run so the
+            // supported back-from-analyzing path doesn't start a second analysis.
             try {
                 if (window.startLispAnalysis) { const go = window.startLispAnalysis; window.startLispAnalysis = null; go(); }
             } catch (e) { console.warn('analysis kickoff failed:', e); }
@@ -7379,8 +7376,11 @@
             try {
                 var ua = JSON.parse(localStorage.getItem('userAuth') || 'null');
                 if (ua && ua.id) return String(ua.id);
+                var rid = localStorage.getItem('lispResultUid');
+                if (rid) return rid;
             } catch (e) {}
-            return (auth.currentUser && auth.currentUser.uid) || null;
+            // `auth` lives in the Firebase module script, not here.
+            try { return (window.getLispIdentityPayload && window.getLispIdentityPayload().uid) || null; } catch (e) { return null; }
         }
 
         // Durable, browser-independent completion. The backend persists the FULL result
@@ -7522,9 +7522,37 @@
                 test: SLP_TEST
             };
         }
+        // The sheet's email is the only one the web test asks for (no sign-in since
+        // 2026-12), so it starts what sign-in used to: the PostHog person email +
+        // login_completed (→ "web-app-onboarding-lisp" sequence) and the completed
+        // HubSpot lead (backend email_captured beacon). ?test=1 orders are skipped.
+        function slpCaptureEmail(email) {
+            var em = String(email || '').trim().toLowerCase();
+            if (!em || SLP_TEST || window.__slpEmailCaptured === em) return;
+            window.__slpEmailCaptured = em;
+            var first = (localStorage.getItem('lispUserFirstName') || '').trim().split(' ')[0];
+            try { localStorage.setItem('assessmentUserEmail', em); } catch (e) {}
+            try {
+                var did = posthog.get_distinct_id && posthog.get_distinct_id();
+                var props = first ? { email: em, first_name: first } : { email: em };
+                if (did) posthog.identify(did, props); else posthog.setPersonProperties(props);
+                posthog.capture('login_completed', { login_method: 'slp_email', user_email: em, user_name: first, $set: props });
+            } catch (e) {}
+            var ident = {};
+            try { ident = window.getLispIdentityPayload ? window.getLispIdentityPayload() : {}; } catch (e) {}
+            ident.uid = getResultUid() || ident.uid || ''; // the uid the report is stored under
+            ident.email = em;
+            var survey = {};
+            try { survey = lispSurveyPayload(); } catch (e) {}
+            try {
+                fetch(GCP_ANALYZE_URL, { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ beacon: 'email_captured', email: em, user: ident, survey: survey }) }).catch(function () {});
+            } catch (e) {}
+        }
         async function slpConfirm(via) {
             if (slp.busy || !slp.elements) return;
             var msg = slpValidate(); if (msg) { slpErr(msg); return; }
+            slpCaptureEmail(slpEl('slpEmail').value);
             slp.busy = true; slpErr(''); slpEl('slpPay').disabled = true;
             slpTrack('slp_pay_start', { via: via });
             try {

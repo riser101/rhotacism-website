@@ -543,3 +543,27 @@ body {
 .content-section.is-accordion.is-open > .section-content {
     display: block;
 }
+
+/* "Results can be verified by Mary Young" under the hero test CTA (2026-12).
+   Same photo + credentials as the SLP card on the lisp results page. */
+.hero-slp-line {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 14px 0 0;
+    font-family: 'Inter', sans-serif;
+    font-size: 14px;
+    line-height: 1.4;
+    color: rgba(255, 255, 255, 0.85);
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+}
+.hero-slp-line img {
+    width: 44px;
+    height: 44px;
+    flex: none;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid rgba(255, 255, 255, 0.85);
+}
+.hero-slp-line strong { color: #fff; font-weight: 600; }
+.hero-slp-line small { display: block; font-size: 12.5px; color: rgba(255, 255, 255, 0.7); }

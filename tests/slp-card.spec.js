@@ -165,3 +165,72 @@ test.describe('results Continue goes to the app', () => {
         await ctx.close();
     });
 });
+
+// No sign-in wall (2026-12): the verify sheet's email is the only one the test
+// asks for. Without a signed-in user it must still reach the PostHog person +
+// login_completed (onboarding sequence) and the backend email_captured beacon
+// (HubSpot lead), keyed on the anonymous uid the report is stored under.
+test.describe('anonymous: verify-sheet email', () => {
+    async function setup(page, query = '') {
+        const beacons = [];
+        await page.route('**/api/geo', (r) => r.fulfill({ json: { country: 'US', region: 'TX' } }));
+        await page.route(/analyze-lisp-speech/, (r) => {
+            if (r.request().method() === 'POST') beacons.push(JSON.parse(r.request().postData() || '{}'));
+            r.fulfill({ json: { ok: true } });
+        });
+        await page.addInitScript((r) => {
+            localStorage.setItem('analysisResult', JSON.stringify(r));
+            localStorage.setItem('assessmentCompleted', '1');
+            localStorage.setItem('wordRecordings', JSON.stringify({ sun: 'data:audio/webm;base64,AAAA' }));
+            localStorage.setItem('lispResultUid', 'anon-uid-1');
+            // PostHog only inits off localhost; record every call instead (__SV skips the snippet).
+            const calls = [];
+            window.__phCalls = calls;
+            window.posthog = new Proxy({ __SV: 1, get_distinct_id: () => 'ph-test-1' }, {
+                get: (t, k) => (k in t ? t[k] : (...a) => { calls.push([k, ...a]); }),
+            });
+            // Stripe stand-in: mounts, then the card step fails (nothing is charged).
+            const el = { on() {}, mount() {} };
+            window.Stripe = () => ({ elements: () => ({ create: () => el, submit: async () => ({ error: { message: 'Your card number is incomplete.' } }) }) });
+        }, baseline);
+        await page.goto(PAGE + query);
+        await page.locator('#slpCard .slp-cta').click();
+        await page.locator('#slpEmail').fill('Buyer@Example.com');
+        await page.locator('#slpConsent').check();
+        await page.locator('#slpPay').click();
+        await expect(page.locator('#slpErr')).toHaveText('Your card number is incomplete.');
+        return beacons;
+    }
+
+    test('flow has no sign-in step', async ({ page }) => {
+        await page.goto(PAGE);
+        expect(await page.evaluate(() => STEP_ORDER)).toEqual([1, 3, 4]);
+    });
+
+    test('email → PostHog person + login_completed + lead beacon', async ({ page }) => {
+        const beacons = await setup(page);
+        expect(await page.evaluate(() => localStorage.getItem('userAuth'))).toBeNull();
+        expect(await page.evaluate(() => localStorage.getItem('assessmentUserEmail'))).toBe('buyer@example.com');
+        const ph = await page.evaluate(() => JSON.parse(JSON.stringify(window.__phCalls)));
+        expect(ph.find(c => c[0] === 'identify')).toEqual(['identify', 'ph-test-1', { email: 'buyer@example.com' }]);
+        const login = ph.find(c => c[0] === 'capture' && c[1] === 'login_completed');
+        expect(login, 'login_completed captured').toBeTruthy();
+        expect(login[2]).toMatchObject({ login_method: 'slp_email', user_email: 'buyer@example.com', $set: { email: 'buyer@example.com' } });
+        await expect.poll(() => beacons.filter(b => b.beacon === 'email_captured').length).toBe(1); // fire-and-forget fetch
+        const lead = beacons.find(b => b.beacon === 'email_captured');
+        expect(lead).toMatchObject({ email: 'buyer@example.com', user: { uid: 'anon-uid-1', email: 'buyer@example.com' } });
+        // A second pay attempt with the same email doesn't re-send.
+        await page.locator('#slpPay').click();
+        await expect(page.locator('#slpErr')).toHaveText('Your card number is incomplete.');
+        await page.waitForTimeout(500);
+        expect(beacons.filter(b => b.beacon === 'email_captured').length).toBe(1);
+    });
+
+    test('?test=1 orders start nothing', async ({ page }) => {
+        const beacons = await setup(page, '?test=1');
+        await page.waitForTimeout(500);
+        expect(beacons.filter(b => b.beacon === 'email_captured')).toEqual([]);
+        const ph = await page.evaluate(() => window.__phCalls.filter(c => c[1] === 'login_completed' || c[0] === 'identify').length);
+        expect(ph).toBe(0);
+    });
+});

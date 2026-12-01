@@ -2510,6 +2510,31 @@ functions.http('analyzeLispSpeech', async (req, res) => {
         return res.status(200).json({ ok: true });
       }
 
+      // Email given in the SLP-verify sheet. Since 2026-12 the web test has no
+      // sign-in, so this is the first time the backend sees an email: deliver the
+      // completed lead (stored report, PDF, exec task) that sendLeadAlert used to
+      // send at completion. Deduped per run by sendLeadAlert.
+      if (req.body && req.body.beacon === 'email_captured') {
+        try {
+          const u = { ...((req.body.user && typeof req.body.user === 'object') ? req.body.user : {}) };
+          u.email = String(req.body.email || u.email || '').trim().toLowerCase().slice(0, 200);
+          if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(u.email) || !u.uid) return res.status(200).json({ ok: false });
+          if (req.body.test === true) return res.status(200).json({ ok: true, test: true });
+          let report = null;
+          if (firestore) {
+            const snap = await firestore.collection('lisp-users').doc(String(u.uid)).get();
+            const a = snap.exists ? (snap.data() || {}).latestAssessment : null;
+            if (a && Array.isArray(a.categories)) {
+              const summary = deriveLispSummary(a.categories, a.gri, a.acoustics);
+              if (a.outcome) summary.outcome = a.outcome;
+              report = { gri: a.gri ?? null, categories: a.categories, result: a.result || '', summary };
+            }
+          }
+          await sendLeadAlert(u, req.body.survey || {}, report, null);
+          return res.status(200).json({ ok: true, report: !!report });
+        } catch (e) { console.error('email_captured beacon error:', e.message); return res.status(200).json({ ok: false }); }
+      }
+
       // "I can still hear it" beacon from the results page → human review queue.
       if (req.body && req.body.beacon === 'review_request') {
         try { return res.status(200).json(await requestHumanReview(req.body)); }
