@@ -38,6 +38,12 @@ if (!admin.apps.length) admin.initializeApp({ projectId: PROJECT, storageBucket:
 
 const stripe = process.env.STRIPE_SECRET_KEY ? new Stripe(process.env.STRIPE_SECRET_KEY) : null;
 const WEBHOOK_SECRET = process.env.STRIPE_WEBHOOK_SECRET || '';
+// ?test=1 orders run through Stripe test mode (no money moves). They are marked
+// test and only ADMIN_EMAILS reviewers see them, never the SLP.
+const stripeTest = process.env.STRIPE_TEST_SECRET_KEY ? new Stripe(process.env.STRIPE_TEST_SECRET_KEY) : null;
+const TEST_WEBHOOK_SECRET = process.env.STRIPE_TEST_WEBHOOK_SECRET || '';
+const ADMIN_EMAILS = (process.env.ADMIN_EMAILS || 'founder@topspeech.health')
+  .split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
 const SMTP_USER = process.env.SMTP_USER;
 const SMTP_PASS = process.env.SMTP_PASS;
 const NOTIFY_TO = process.env.NOTIFY_TO || 'founder@topspeech.health';
@@ -81,7 +87,9 @@ function dueText(due, tz) {
 }
 
 async function createIntent(body) {
-  if (!stripe) return [503, { error: 'Payments are not open yet.' }];
+  const test = body.test === true;
+  const sc = test ? stripeTest : stripe;
+  if (!sc) return [503, { error: 'Payments are not open yet.' }];
   const email = str(body.email, 200).toLowerCase();
   if (!EMAIL_RE.test(email)) return [400, { error: 'Enter a valid email.' }];
   if (body.consent !== true) return [400, { error: 'Consent is required to share your recordings.' }];
@@ -90,7 +98,6 @@ async function createIntent(body) {
   if (!words.length) return [400, { error: 'We can’t find your recordings. Take the test on this device first.' }];
 
   const orderId = 'slp_' + crypto.randomBytes(8).toString('hex');
-  const test = body.test === true;
   const geo = { country: str(body.country, 2).toUpperCase(), region: str(body.region, 8).toUpperCase(), tz: str(body.tz, 64) };
 
   // Recordings + report go to Storage first, so a paid order always has them.
@@ -101,7 +108,7 @@ async function createIntent(body) {
     bucket.file(`${base}/report.json`).save(JSON.stringify(body.report || null), { contentType: 'application/json', resumable: false }),
   ]);
 
-  const pi = await stripe.paymentIntents.create({
+  const pi = await sc.paymentIntents.create({
     amount: PRICE_CENTS,
     currency: 'usd',
     payment_method_types: ['card', 'link'],
@@ -191,12 +198,11 @@ async function onPaid(pi) {
 
 async function webhook(req, res) {
   if (!stripe || !WEBHOOK_SECRET) return res.status(503).send('not configured');
-  let event;
-  try {
-    event = stripe.webhooks.constructEvent(req.rawBody, req.get('stripe-signature'), WEBHOOK_SECRET);
-  } catch (e) {
-    return res.status(400).send('bad signature');
+  let event = null;
+  for (const secret of [WEBHOOK_SECRET, TEST_WEBHOOK_SECRET].filter(Boolean)) {
+    try { event = stripe.webhooks.constructEvent(req.rawBody, req.get('stripe-signature'), secret); break; } catch (e) { /* try the next */ }
   }
+  if (!event) return res.status(400).send('bad signature');
   try {
     const pi = event.data.object;
     if (event.type === 'payment_intent.succeeded' && pi.metadata && pi.metadata.product === 'slp_verified_report') {
@@ -220,12 +226,13 @@ async function reviewer(req) {
   if (!m) return null;
   // Local end-to-end tests only: SLP_TEST_TOKEN is never set on the deployed function.
   const testToken = process.env.SLP_TEST_TOKEN || '';
-  if (testToken.length >= 32 && m[1] === testToken) return { uid: 'local-test', email: 'local-test@topspeech.health' };
+  if (testToken.length >= 32 && m[1] === testToken) return { uid: 'local-test', email: 'local-test@topspeech.health', admin: true };
   try {
     const d = await admin.auth().verifyIdToken(m[1]);
     const email = String(d.email || '').toLowerCase();
-    if (d.slp === true) return { uid: d.uid, email: email || d.uid };
-    if (email && d.email_verified && SLP_EMAILS.includes(email)) return { uid: d.uid, email };
+    const admin_ = !!(email && d.email_verified && ADMIN_EMAILS.includes(email));
+    if (d.slp === true) return { uid: d.uid, email: email || d.uid, admin: admin_ };
+    if (email && d.email_verified && (SLP_EMAILS.includes(email) || admin_)) return { uid: d.uid, email, admin: admin_ };
   } catch (e) { /* invalid/expired token */ }
   return null;
 }
@@ -264,7 +271,7 @@ async function readJson(path) {
 const gsPath = (u) => String(u || '').replace(/^gs:\/\/[^/]+\//, '');
 const tsIso = (v) => (v && typeof v.toDate === 'function') ? v.toDate().toISOString() : (v instanceof Date ? v.toISOString() : (v || null));
 
-async function listQueue() {
+async function listQueue(who) {
   const snap = await admin.firestore().collection('slp-reviews').where('status', 'in', ['paid', 'completed']).limit(300).get();
   const out = snap.docs.map((d) => {
     const o = d.data();
@@ -274,14 +281,15 @@ async function listQueue() {
     };
   });
   out.sort((a, b) => String(b.paidAt || '').localeCompare(String(a.paidAt || '')));
-  return out;
+  return who && who.admin ? out : out.filter((o) => !o.test);
 }
 
-async function getOrder(id) {
+async function getOrder(id, who) {
   const snap = await admin.firestore().collection('slp-reviews').doc(id).get();
   if (!snap.exists) return null;
   const o = snap.data();
   if (!['paid', 'completed'].includes(o.status)) return null;
+  if (o.test && !(who && who.admin)) return null;
   const [report, recordings] = await Promise.all([readJson(gsPath(o.files && o.files.report)), readJson(gsPath(o.files && o.files.recordings))]);
   return {
     id, status: o.status, firstName: o.firstName || '', geo: o.geo || {}, test: !!o.test,
@@ -347,6 +355,7 @@ async function submitReview(who, body) {
   const snap = await ref.get();
   if (!snap.exists) return [404, { error: 'Order not found.' }];
   const o = snap.data();
+  if (o.test && !who.admin) return [404, { error: 'Order not found.' }];
   if (o.status === 'completed') return [409, { error: 'This report was already sent.' }];
   if (o.status !== 'paid') return [400, { error: 'This order is not paid.' }];
   const report = await readJson(gsPath(o.files && o.files.report));
@@ -401,9 +410,9 @@ functions.http('slpReview', async (req, res) => {
     if (['queue', 'order', 'submit'].includes(action)) {
       const who = await reviewer(req);
       if (!who) return res.status(403).json({ error: 'This account doesn\u2019t have reviewer access.' });
-      if (action === 'queue' && req.method === 'GET') return res.json({ reviewer: who.email, orders: await listQueue() });
+      if (action === 'queue' && req.method === 'GET') return res.json({ reviewer: who.email, orders: await listQueue(who) });
       if (action === 'order' && req.method === 'GET') {
-        const o = await getOrder(str(req.query.id, 64));
+        const o = await getOrder(str(req.query.id, 64), who);
         return o ? res.json(o) : res.status(404).json({ error: 'Order not found.' });
       }
       if (action === 'submit' && req.method === 'POST') {

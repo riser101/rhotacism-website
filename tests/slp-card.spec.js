@@ -1,8 +1,8 @@
 // SLP-verified report card (assessment.html, 2026-12) — replaces the book-a-call
 // consult cards. Layout contract on phone / tablet / desktop, plus the checkout
-// sheet (pilot: no state check; every request goes to Mary Young). Stripe is not
-// loaded here (no publishable key in the repo build), so the sheet must still
-// render, explain that payments open soon, and never break the page.
+// sheet (pilot: no state check; every request goes to Mary Young). Stripe.js is
+// blocked here, so the sheet must still render, say the payment form didn't load,
+// and never break the page.
 import { test, expect } from '@playwright/test';
 import fs from 'fs';
 import path from 'path';
@@ -32,6 +32,7 @@ for (const vp of VIEWPORTS) {
 
         test.beforeEach(async ({ page }) => {
             await page.route('**/api/geo', (r) => r.fulfill({ json: { country: 'US', region: 'TX' } }));
+            await page.route(/js\.stripe\.com/, (r) => r.abort());
             await page.addInitScript((r) => {
                 localStorage.setItem('analysisResult', JSON.stringify(r));
                 localStorage.setItem('assessmentCompleted', '1');
@@ -88,9 +89,8 @@ for (const vp of VIEWPORTS) {
             await expect(page.locator('#slpConsent')).not.toBeChecked();
             await expect(sheet).not.toContainText('licensed in');
             await expect(sheet.locator('select')).toHaveCount(0);
-            // No publishable key in the repo build: honest message, pay disabled.
-            await expect(page.locator('#slpErr')).toHaveText('Payments open soon. Check back shortly.');
-            await expect(page.locator('#slpPay')).toBeDisabled();
+            // Stripe.js blocked: honest message instead of a dead form.
+            await expect(page.locator('#slpErr')).toHaveText('The payment form didn\u2019t load. Check your connection and try again.');
             await noHorizontalScroll(page);
             // Close via the back link and via Escape.
             await sheet.locator('.slp-link').first().click();

@@ -7430,7 +7430,12 @@
         // =============================================
         // Local testing only: ?slpapi=http://localhost:8080 points the sheet at a local function.
         var SLP_API = (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).get('slpapi')) || 'https://slpreview-9267895976.us-central1.run.app';
-        var SLP_STRIPE_PK = '';            // set at launch (pk_live_...); empty = the sheet says payments open soon
+        // Publishable keys (public by design). ?test=1 runs Stripe test mode end to end
+        // (card 4242...); the backend marks those orders test and hides them from the SLP.
+        var SLP_TEST = (function () { try { return new URLSearchParams(location.search).get('test') === '1'; } catch (e) { return false; } })();
+        var SLP_STRIPE_PK = SLP_TEST
+            ? 'pk_test_51TYLYRKHZOMZovwwMCF2VNTEChjhuF01jZ3UQwccfSMBELcRHLtQ0ssy9loQlzgkn0zuycWJHVHYgsvMOcWqupRo00uNBzpxo0'
+            : 'pk_live_51TYLYRKHZOMZovww7wJXFcJ0nDua9XQgNy5IqaYdczjfaw5c08gtfMz3FZ3x1ZTmrY3DHCFNEElZporlenWXQqK100y5LMpuAK';
         var SLP_CREDIT_ON = false;         // true once App Store offer codes for the yearly-plan credit exist
         var slp = { stripe: null, elements: null, mounted: false, busy: false, geo: null };
         function slpTrack(ev, props) { try { posthog.capture(ev, props || {}); } catch (e) {} try { gtag('event', ev, { event_category: 'slp_verify' }); } catch (e) {} }
@@ -7514,7 +7519,7 @@
                 firstName: (localStorage.getItem('lispUserFirstName') || localStorage.getItem('assessmentUserName') || '').trim(),
                 country: g.country || '', region: g.region || '', tz: tz,
                 recordings: rec, report: report, identity: ident,
-                test: (function () { try { return new URLSearchParams(location.search).get('test') === '1'; } catch (e) { return false; } })()
+                test: SLP_TEST
             };
         }
         async function slpConfirm(via) {
@@ -8839,6 +8844,44 @@
                 nextStep();
             }
 
+            // ---- Email-link sign-in across tabs (fix 2026-12-01) ----
+            // The link in the email opens a NEW tab. The tab the person recorded in
+            // (tab A) holds the whole session in memory; the new tab (tab B) only has
+            // the saved word clips, so it can't build the report. Tab A now watches
+            // for the shared Firebase sign-in and continues by itself, and answers a
+            // BroadcastChannel ping so tab B can say "go back to your first tab".
+            const OB_LINK_CH = 'lisp-email-link';
+            function obWatchEmailLink(email) {
+                if (window._obEmailWatch) return;
+                const want = String(email || '').toLowerCase();
+                let bc = null;
+                try { bc = new BroadcastChannel(OB_LINK_CH); bc.onmessage = (ev) => { if (ev.data && ev.data.type === 'ping') bc.postMessage({ type: 'pong' }); }; } catch (e) {}
+                window._obEmailWatch = setInterval(() => {
+                    const u = window.obFirebaseSignedInUser && window.obFirebaseSignedInUser();
+                    if (!u || String(u.email || '').toLowerCase() !== want) return;
+                    clearInterval(window._obEmailWatch); window._obEmailWatch = null;
+                    setTimeout(() => { try { bc && bc.close(); } catch (e) {} }, 3000);
+                    try { asmtTrack('web_email_link_continued_in_first_tab', {}); } catch (e) {}
+                    obAfterSignIn(u, 'email-link');
+                }, 1000);
+            }
+            function obSessionTabAlive() {
+                return new Promise((resolve) => {
+                    let bc;
+                    try { bc = new BroadcastChannel(OB_LINK_CH); } catch (e) { return resolve(false); }
+                    const timer = setTimeout(() => { try { bc.close(); } catch (e) {} resolve(false); }, 900);
+                    bc.onmessage = (ev) => { if (ev.data && ev.data.type === 'pong') { clearTimeout(timer); try { bc.close(); } catch (e) {} resolve(true); } };
+                    bc.postMessage({ type: 'ping' });
+                });
+            }
+            function obShowGoBack() {
+                const card = document.querySelector('#step2 .ob-card');
+                if (card) card.innerHTML = '<h2 class="ob-title">You\u2019re signed in \u2713</h2>'
+                    + '<p class="ob-sub">Go back to the tab where you took the test. Your report is loading there now.</p>'
+                    + '<p class="ob-sub" style="margin-top:12px">You can close this tab.</p>';
+                try { asmtTrack('web_email_link_go_back', {}); } catch (e) {}
+            }
+
             if (obEmailForm) {
                 obEmailForm.addEventListener('submit', async (e) => {
                     e.preventDefault();
@@ -8851,6 +8894,7 @@
                         await window.obFirebaseSendEmailLink(email);
                         obEmailSubmit.textContent = 'Check your inbox ✓';
                         obShowSuccess('Verification link sent.');
+                        obWatchEmailLink(email);
                     } catch (err) {
                         obShowError(obFriendlyError(err));
                         obEmailSubmit.disabled = false;
@@ -8893,6 +8937,9 @@
                     // Keep emailForSignIn so re-clicking the (now spent) link still
                     // has the email and continues without prompting.
                     advanceToStep2();
+                    // The tab the test was taken in is still open: it continues by
+                    // itself (obWatchEmailLink), so send the person back there.
+                    if (await obSessionTabAlive()) { obShowGoBack(); return; }
                     obAfterSignIn(user, 'email-link');
                 } catch (err) {
                     // Link already consumed but the user is still signed in from the
@@ -8900,6 +8947,7 @@
                     const existing = window.obFirebaseSignedInUser && window.obFirebaseSignedInUser();
                     if (existing && err && err.code === 'auth/invalid-action-code') {
                         advanceToStep2();
+                        if (await obSessionTabAlive()) { obShowGoBack(); return; }
                         obAfterSignIn(existing, 'email-link');
                         return;
                     }
