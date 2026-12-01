@@ -320,7 +320,7 @@ async function getOrder(id, who) {
     id, status: o.status, firstName: o.firstName || '', geo: o.geo || {}, test: !!o.test,
     paidAt: tsIso(o.paidAt), dueAt: tsIso(o.dueAt), completedAt: tsIso(o.completedAt),
     rows, spontaneous: spontaneous(report), recordings: keep, review: o.review || null,
-    media: { ...media, mouthClips: o.mouthClips ? Object.fromEntries(Object.entries(o.mouthClips).map(([w, p]) => [w, mediaUrl(p)])) : null },
+    media: { ...media, mouthClips: (o.mouthClips && o.mouthClipsV === 2) ? Object.fromEntries(Object.entries(o.mouthClips).map(([w, p]) => [w, mediaUrl(p)])) : null },
   };
 }
 
@@ -361,31 +361,40 @@ async function sessionMedia(ident) {
   return out;
 }
 
-// Build per-word clips: session face video cropped to nose-to-chin (lower ~52%
-// of the frame, so the eyes are out), cut at each take's marks, with that take's
-// audio. Runs once per order (first open), results cached under slp-reviews/<id>/clips/.
+// Per-word clips for the reviewer: the consented session face video cropped to
+// nose-to-chin (eyes out), cut at each take's marks, muxed with that take's audio.
+// The crop follows the face box BlazeFace logged for each take (normalised
+// fh/cx/cy/mouthY); takes without a face use the session median, and if the
+// camera never saw a face, the lower half of the frame.
 function ff(args) {
   return new Promise((resolve, reject) => execFile(ffmpegPath, ['-hide_banner', '-loglevel', 'error', '-y', ...args], { maxBuffer: 1 << 26 },
     (e, so, se) => (e ? reject(new Error(String(se || e.message).slice(-400))) : resolve())));
 }
-async function prepareClips(id) {
-  const ref = admin.firestore().collection('slp-reviews').doc(id);
-  const o = (await ref.get()).data();
-  if (!o) throw new Error('order not found');
-  if (o.mouthClips) return o.mouthClips;
-  const ident = o.identity || {};
-  const sid = ident.sessionId || '';
-  const user = ident.posthogId ? `ph_${ident.posthogId}` : (sid ? `anon_${sid}` : '');
-  if (!user || !sid) return {};
+const median = (a) => { const s = a.slice().sort((x, y) => x - y); return s.length ? s[Math.floor(s.length / 2)] : null; };
+function mouthCrop(f, W, H) {
+  const even = (n) => Math.max(2, Math.floor(n / 2) * 2);
+  if (!f) return { x: 0, y: even(H * 0.5), w: even(W), h: even(H * 0.5) };
+  const fh = f.fh * H;
+  // Box centre ~ between eyes and nose tip; mouth keypoint ~0.25 fh below it.
+  // Top sits just above the nose tip, ~0.12 fh under the eyes.
+  const top = Math.max((f.cy + 0.04 * f.fh) * H, f.mouthY * H - 0.21 * fh);
+  const bottom = Math.min(H, f.mouthY * H + 0.34 * fh);
+  const w = Math.min(W, fh * 1.2), cx = f.cx * W;
+  const x = Math.min(Math.max(0, cx - w / 2), W - w);
+  return { x: even(x), y: even(top), w: even(w), h: even(Math.max(2, bottom - top)) };
+}
+async function buildClips(user, sid, saveClip) {
   const bucket = admin.storage().bucket();
   const [vfiles] = await bucket.getFiles({ prefix: `recordings/lispv3-video/${user}/` });
   const man = vfiles.filter((f) => f.name.endsWith('.json') && f.name.includes(`_${sid}_face`)).sort((a, b) => (a.name < b.name ? 1 : -1))[0];
   if (!man) return {};
   const m = JSON.parse((await man.download())[0].toString('utf8'));
-  const segs = (Array.isArray(m.segments) && m.segments.length ? m.segments : [{ file: m.video, startMs: 0, durationMs: m.durationMs || 0 }]);
-  // Latest kept take per word.
+  const W = m.width || 640, H = m.height || 480;
+  const segs = (Array.isArray(m.segments) && m.segments.length ? m.segments : [{ file: m.video, startMs: 0 }]);
   const marks = {};
   (m.marks || []).forEach((k) => { if (k && k.word && k.kept !== false && k.end > k.start) marks[k.word] = k; });
+  const faces = Object.values(marks).map((k) => k.framing && k.framing.last).filter((f) => f && f.fh > 0);
+  const fallback = faces.length ? { fh: median(faces.map((f) => f.fh)), cx: median(faces.map((f) => f.cx)), cy: median(faces.map((f) => f.cy)), mouthY: median(faces.map((f) => f.mouthY)) } : null;
   const [afiles] = await bucket.getFiles({ prefix: `recordings/lispv3/${user}/` });
   const audio = {};
   for (const f of afiles) {
@@ -397,18 +406,22 @@ async function prepareClips(id) {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'slp-'));
   const out = {};
   try {
-    const cropped = [];
+    // MediaRecorder WebM has no cues, so re-encode each segment once (keyframe
+    // every 0.5 s) to make the per-word seeks fast and exact. Never leaves the box.
+    const local = [];
     for (let i = 0; i < segs.length; i++) {
       const src = path.join(tmp, `seg${i}.webm`), dst = path.join(tmp, `seg${i}.mp4`);
       await bucket.file(segs[i].file).download({ destination: src });
-      await ff(['-i', src, '-vf', 'crop=iw:ih*0.52:0:ih*0.48,scale=480:-2', '-an', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '26', '-g', '15', '-movflags', '+faststart', dst]);
+      await ff(['-i', src, '-an', '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '18', '-g', '15', dst]);
       fs.unlinkSync(src);
-      cropped.push({ file: dst, startMs: segs[i].startMs || 0, durationMs: segs[i].durationMs || Infinity });
+      local.push({ file: dst, startMs: segs[i].startMs || 0 });
     }
     let n = 0;
     for (const [word, k] of Object.entries(marks)) {
-      const seg = cropped.filter((s) => k.start >= s.startMs).sort((a, b) => b.startMs - a.startMs)[0];
+      const seg = local.filter((s) => k.start >= s.startMs).sort((a, b) => b.startMs - a.startMs)[0];
       if (!seg) continue;
+      const face = (k.framing && k.framing.last && k.framing.last.fh > 0) ? k.framing.last : fallback;
+      const c = mouthCrop(face, W, H);
       const pre = 0.25, startS = Math.max(0, (k.start - seg.startMs) / 1000 - pre), durS = (k.end - k.start) / 1000 + pre + 0.6;
       const args = ['-ss', startS.toFixed(3), '-t', durS.toFixed(3), '-i', seg.file];
       const a = audio[word];
@@ -418,19 +431,34 @@ async function prepareClips(id) {
         args.push('-itsoffset', String(pre), '-i', af, '-map', '0:v:0', '-map', '1:a:0', '-c:a', 'aac', '-b:a', '96k');
       }
       const dst = path.join(tmp, `c${n}.mp4`);
-      args.push('-c:v', 'libx264', '-preset', 'veryfast', '-crf', '26', '-movflags', '+faststart', dst);
+      args.push('-vf', `crop=${c.w}:${c.h}:${c.x}:${c.y},scale=480:-2`, '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '24', '-movflags', '+faststart', dst);
       try {
         await ff(args);
-        const gs = `slp-reviews/${id}/clips/${n}.mp4`;
-        await bucket.upload(dst, { destination: gs, metadata: { contentType: 'video/mp4' }, resumable: false });
-        out[word] = gs;
+        out[word] = await saveClip(n, dst);
       } catch (e) { console.warn('clip failed', word, e.message); }
       n++;
     }
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }
-  await ref.set({ mouthClips: out, mouthClipsAt: admin.firestore.FieldValue.serverTimestamp() }, { merge: true });
+  return out;
+}
+async function prepareClips(id) {
+  const ref = admin.firestore().collection('slp-reviews').doc(id);
+  const o = (await ref.get()).data();
+  if (!o) throw new Error('order not found');
+  if (o.mouthClips && o.mouthClipsV === 2) return o.mouthClips;
+  const ident = o.identity || {};
+  const sid = ident.sessionId || '';
+  const user = ident.posthogId ? `ph_${ident.posthogId}` : (sid ? `anon_${sid}` : '');
+  if (!user || !sid) return {};
+  const bucket = admin.storage().bucket();
+  const out = await buildClips(user, sid, async (n, file) => {
+    const gs = `slp-reviews/${id}/clips/${n}.mp4`;
+    await bucket.upload(file, { destination: gs, metadata: { contentType: 'video/mp4' }, resumable: false });
+    return gs;
+  });
+  await ref.set({ mouthClips: out, mouthClipsV: 2, mouthClipsAt: admin.firestore.FieldValue.serverTimestamp() }, { merge: true });
   return out;
 }
 
@@ -557,6 +585,7 @@ async function submitReview(who, body) {
   return [200, { ok: true }]; // never hand the buyer's contact details to the reviewer
 }
 
+module.exports._buildClips = buildClips;
 functions.http('slpReview', async (req, res) => {
   const action = (req.query && req.query.action) || '';
   if (action === 'webhook') return webhook(req, res);
