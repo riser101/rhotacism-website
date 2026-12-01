@@ -544,17 +544,17 @@ body {
     display: block;
 }
 
-/* "Results can be verified by Mary Young" under the hero test CTA (2026-12).
+/* Mary Young line under the hero test CTA (2026-12; Idea A approved 12-02).
    Same photo + credentials as the SLP card on the lisp results page. */
 .hero-slp-line {
     display: flex;
     align-items: center;
     gap: 12px;
-    margin: 14px 0 0;
+    margin: 10px 0 0;
     font-family: 'Inter', sans-serif;
     font-size: 14px;
-    line-height: 1.4;
-    color: rgba(255, 255, 255, 0.85);
+    line-height: 1.35;
+    color: rgba(255, 255, 255, 0.9);
     text-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
 }
 .hero-slp-line img {
@@ -563,7 +563,12 @@ body {
     flex: none;
     border-radius: 50%;
     object-fit: cover;
-    border: 2px solid rgba(255, 255, 255, 0.85);
+    border: 1.5px solid #fff;
+    box-sizing: border-box;
 }
-.hero-slp-line strong { color: #fff; font-weight: 600; }
-.hero-slp-line small { display: block; font-size: 12.5px; color: rgba(255, 255, 255, 0.7); }
+.hero-slp-line strong { color: #fff; font-weight: 600; white-space: nowrap; }
+.hero-slp-line small { display: block; font-size: 12.5px; color: rgba(255, 255, 255, 0.75); }
+@media (max-width: 600px) {
+    .hero-slp-line { align-items: flex-start; font-size: 13px; }
+    .hero-slp-line small { font-size: 12px; }
+}
