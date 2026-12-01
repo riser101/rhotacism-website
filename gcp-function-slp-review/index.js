@@ -53,6 +53,16 @@ const SLP_EMAILS = (process.env.SLP_EMAILS || 'maryyoungslp@gmail.com')
   .split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
 const APP_URL = 'https://apps.apple.com/app/id6751569088?ppid=25953659-1662-49e0-9bf3-036161ce27df';
 const PRICE_CENTS = 3900;
+// Short-lived signed links so <audio>/<video> on the reviewer page can stream the
+// session's clips and face video straight from Storage (no auth header possible).
+const MEDIA_SECRET = process.env.MEDIA_SECRET || '';
+const SELF_URL = process.env.SELF_URL || 'https://slpreview-9267895976.us-central1.run.app';
+const MEDIA_PREFIXES = ['recordings/lispv3/', 'recordings/lispv3-video/'];
+function mediaUrl(path) {
+  const exp = Date.now() + 6 * 3600 * 1000;
+  const sig = crypto.createHmac('sha256', MEDIA_SECRET).update(path + '|' + exp).digest('hex');
+  return `${SELF_URL}/?action=media&p=${encodeURIComponent(path)}&e=${exp}&s=${sig}`;
+}
 const SLP = { id: 'mary-young', name: 'Mary Young', creds: 'M.A., CCC-SLP' };
 const MAX_BODY_BYTES = 20 * 1024 * 1024;
 const ORIGINS = [
@@ -290,12 +300,82 @@ async function getOrder(id, who) {
   const o = snap.data();
   if (!['paid', 'completed'].includes(o.status)) return null;
   if (o.test && !(who && who.admin)) return null;
-  const [report, recordings] = await Promise.all([readJson(gsPath(o.files && o.files.report)), readJson(gsPath(o.files && o.files.recordings))]);
+  const [report, recordings, media] = await Promise.all([
+    readJson(gsPath(o.files && o.files.report)), readJson(gsPath(o.files && o.files.recordings)), sessionMedia(o.identity || {}),
+  ]);
+  const rows = reportRows(report);
+  // Clips that exist in Storage don't need the browser's base64 copy.
+  const recs = recordings || {};
+  const keep = {};
+  rows.forEach((r) => { if (!media.clips[r.audioKey] && recs[r.audioKey]) keep[r.audioKey] = recs[r.audioKey]; });
   return {
     id, status: o.status, firstName: o.firstName || '', geo: o.geo || {}, test: !!o.test,
     paidAt: tsIso(o.paidAt), dueAt: tsIso(o.dueAt), completedAt: tsIso(o.completedAt),
-    rows: reportRows(report), spontaneous: spontaneous(report), recordings: recordings || {}, review: o.review || null,
+    rows, spontaneous: spontaneous(report), recordings: keep, media, review: o.review || null,
   };
+}
+
+// Every take is also uploaded to Storage during the test (recordings/lispv3/<user>/,
+// metadata.sessionId), including the free-speech passage the browser never keeps,
+// and the consented face video + per-item marks (recordings/lispv3-video/<user>/).
+async function sessionMedia(ident) {
+  const out = { clips: {}, passage: null, video: null };
+  if (!MEDIA_SECRET) return out;
+  const sid = ident.sessionId || '';
+  const user = ident.posthogId ? `ph_${ident.posthogId}` : (sid ? `anon_${sid}` : '');
+  if (!user || !sid) return out;
+  const bucket = admin.storage().bucket();
+  try {
+    const [files] = await bucket.getFiles({ prefix: `recordings/lispv3/${user}/` });
+    const latest = {};
+    for (const f of files) {
+      const md = (f.metadata && f.metadata.metadata) || {};
+      if (md.sessionId !== sid || !md.word) continue;
+      const t = f.metadata.timeCreated || '';
+      if (!latest[md.word] || t > latest[md.word].t) latest[md.word] = { t, name: f.name };
+    }
+    for (const [word, v] of Object.entries(latest)) {
+      if (/^tell me about your weekend/i.test(word)) out.passage = { word, url: mediaUrl(v.name) };
+      else out.clips[word] = mediaUrl(v.name);
+    }
+  } catch (e) { console.warn('clips lookup failed', e.message); }
+  try {
+    const [vfiles] = await bucket.getFiles({ prefix: `recordings/lispv3-video/${user}/` });
+    const man = vfiles.filter((f) => f.name.endsWith('.json') && f.name.includes(`_${sid}_face`)).sort((a, b) => a.name < b.name ? 1 : -1)[0];
+    if (man) {
+      const [buf] = await man.download();
+      const m = JSON.parse(buf.toString('utf8'));
+      const segs = (Array.isArray(m.segments) && m.segments.length ? m.segments : [{ file: m.video, startMs: 0 }])
+        .map((s) => ({ url: mediaUrl(s.file), startMs: s.startMs || 0, durationMs: s.durationMs || 0 }));
+      out.video = { segments: segs, marks: (m.marks || []).map((k) => ({ word: k.word, type: k.type, start: k.start, end: k.end })) };
+    }
+  } catch (e) { console.warn('video lookup failed', e.message); }
+  return out;
+}
+
+async function streamMedia(req, res) {
+  const p = String(req.query.p || ''), e = Number(req.query.e || 0), s = String(req.query.s || '');
+  if (!MEDIA_SECRET || !p || !e || Date.now() > e || !MEDIA_PREFIXES.some((x) => p.startsWith(x)) || p.includes('..')) return res.status(403).send('forbidden');
+  const want = crypto.createHmac('sha256', MEDIA_SECRET).update(p + '|' + e).digest('hex');
+  if (want.length !== s.length || !crypto.timingSafeEqual(Buffer.from(want), Buffer.from(s))) return res.status(403).send('forbidden');
+  const file = admin.storage().bucket().file(p);
+  let meta;
+  try { [meta] = await file.getMetadata(); } catch (err) { return res.status(404).send('not found'); }
+  const size = Number(meta.size || 0);
+  res.set('Content-Type', meta.contentType || 'application/octet-stream');
+  res.set('Accept-Ranges', 'bytes');
+  res.set('Cache-Control', 'private, max-age=3600');
+  const m = /^bytes=(\d*)-(\d*)$/.exec(req.get('range') || '');
+  if (m && size) {
+    const start = m[1] ? Number(m[1]) : Math.max(0, size - Number(m[2] || 0));
+    const end = m[1] && m[2] ? Math.min(Number(m[2]), size - 1) : size - 1;
+    if (start > end || start >= size) { res.set('Content-Range', `bytes */${size}`); return res.status(416).end(); }
+    res.status(206).set('Content-Range', `bytes ${start}-${end}/${size}`).set('Content-Length', String(end - start + 1));
+    return file.createReadStream({ start, end }).on('error', () => res.end()).pipe(res);
+  }
+  if (size) res.set('Content-Length', String(size));
+  res.status(200);
+  file.createReadStream().on('error', () => res.end()).pipe(res);
 }
 
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -404,6 +484,7 @@ async function submitReview(who, body) {
 functions.http('slpReview', async (req, res) => {
   const action = (req.query && req.query.action) || '';
   if (action === 'webhook') return webhook(req, res);
+  if (action === 'media' && req.method === 'GET') return streamMedia(req, res);
   cors(req, res);
   if (req.method === 'OPTIONS') return res.status(204).send('');
   try {

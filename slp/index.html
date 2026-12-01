@@ -232,7 +232,7 @@
         let cat = '', html = '';
         o.rows.forEach((r, i) => {
             if (r.category !== cat) { cat = r.category; html += `<div class="cat">${esc(cat)}</div>`; }
-            const src = audioSrc(o.recordings[r.audioKey]);
+            const src = (o.media && o.media.clips && o.media.clips[r.audioKey]) || audioSrc(o.recordings[r.audioKey]);
             const p = prev[r.key] || {};
             html += `<div class="row" data-key="${esc(r.key)}">
                 <div class="row-top"><div><span class="word">${esc(r.label)}</span>${r.position ? `<span class="pos">${esc(r.position)}</span>` : ''}</div>
@@ -252,7 +252,8 @@
             </div>`;
         });
         $('rRows').innerHTML = html;
-        $('rSpont').innerHTML = o.spontaneous ? `<div class="cat">Spontaneous sample</div><div class="summary-box">${esc(o.spontaneous.summary)}<br><small>No recording is kept for this part.</small></div>` : '';
+        const passage = o.media && o.media.passage;
+        $('rSpont').innerHTML = (o.spontaneous || passage) ? `<div class="cat">Spontaneous sample</div><div class="summary-box">${passage ? `<div style="margin-bottom:10px"><b style="color:var(--ink)">${esc(passage.word)}</b><br><audio controls preload="none" src="${passage.url}" style="width:100%;margin-top:8px"></audio></div>` : ''}${o.spontaneous ? 'Our report: ' + esc(o.spontaneous.summary) : ''}${passage ? '' : '<br><small>The recording for this part wasn\u2019t found.</small>'}</div>` : '';
         $('rFinal').hidden = done; $('rSent').hidden = true; $('confirmBox').hidden = true; $('reviewErr').textContent = '';
         $('practiceFirst').value = ''; $('moreNotes').value = '';
         if (done) $('rSpont').insertAdjacentHTML('beforeend', `<div class="cat">What to practice first</div><div class="summary-box" style="white-space:pre-line">${esc(o.review.practiceFirst)}</div>${o.review.notes ? `<div class="cat">Other notes</div><div class="summary-box" style="white-space:pre-line">${esc(o.review.notes)}</div>` : ''}`);
