@@ -5,7 +5,7 @@
   "scripts": {
     "start": "functions-framework --target=slpReview"
   },
-  "engines": { "node": ">=20" },
+  "engines": { "node": ">=22" },
   "dependencies": {
     "@google-cloud/functions-framework": "^3.4.0",
     "dotenv": "^16.4.5",
