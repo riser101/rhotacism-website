@@ -16,9 +16,10 @@ function lispAssessmentDest() {
     return dest;
 }
 // ---- App handoff (Claude Design "Lisp free test → app handoff", 2026-11-21) ----
-// First-time takers on iPhone/iPad get an app-first sheet, desktop gets an app-first
-// modal with a QR code; the browser test stays one tap away. Android and other
-// devices are unchanged. Returning/retake users keep the routing above.
+// First-time takers on iPhone/iPad and Android get an app-first sheet (App Store /
+// Google Play), desktop gets an app-first modal with a QR code; the browser test stays
+// one tap away. Other devices are unchanged. Returning/retake users keep the routing above.
+// Android added 2026-12-03 (Claude Design canvas KBLEUuatTTZvsgFbHcqwSY, approved).
 var LISP_APP_URL = 'https://apps.apple.com/app/id6751569088?ppid=25953659-1662-49e0-9bf3-036161ce27df';
 var LISP_TEST_URL = '/lispspeechclinic/assessment.html';
 // Android: the lisp program is in the Android app from 1.27 (34), package com.rollr.academy
@@ -32,6 +33,7 @@ function lispGoToPlay(source) {
     window.location.href = lispPlayUrl(source);
 }
 window.lispGoToPlay = lispGoToPlay;
+window.lispPlayUrl = lispPlayUrl;
 function lispPlatform() {
     var ua = navigator.userAgent || '';
     if (/iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) return 'ios';
@@ -42,7 +44,7 @@ function lispPlatform() {
 }
 function lispHandoffEligible() {
     var plat = lispPlatform();
-    if (plat !== 'ios' && plat !== 'desktop') return false;
+    if (plat !== 'ios' && plat !== 'android' && plat !== 'desktop') return false;
     try {
         var p = new URLSearchParams(location.search);
         if (p.get('retake') === '1' || p.get('test') === '1' || p.get('web') === '1') return false;
@@ -103,7 +105,7 @@ function lispHandoffCss() {
         '.lho-qr{width:216px;height:216px;box-sizing:border-box;background:#fff;border-radius:12px;padding:16px;box-shadow:0 8px 24px rgba(0,0,0,.45)}',
         '.lho-qr img{display:block;width:184px;height:184px}',
         '.lho-qrcap{font-size:14px;font-weight:600;color:#fff;text-align:center}',
-        '.lho-badge img{display:block;width:120px;height:40px}',
+        '.lho-badge img{display:block;width:auto;height:40px}',
         '@media (max-width:760px){.lho-cols{flex-direction:column}.lho-qrpanel{width:100%}}',
         '@media (prefers-reduced-motion:reduce){.lho-overlay,.lho-sheet,.lho-modal{transition:none}}'
     ].join('');
@@ -111,7 +113,8 @@ function lispHandoffCss() {
 }
 function lispHandoffMarkup(plat) {
     var proof = function (items) { return '<ul class="lho-proof">' + items.map(function (t) { return '<li>' + LISP_HO_CHECK + '<span>' + t + '</span></li>'; }).join('') + '</ul>'; };
-    if (plat === 'ios') {
+    if (plat === 'ios' || plat === 'android') {
+        var android = plat === 'android';
         return '<section class="lho-panel lho-sheet" id="lisp-app-sheet" role="dialog" aria-modal="true" aria-labelledby="lhoTitle">'
             + '<div class="lho-grab"></div>'
             + '<button type="button" class="lho-x" data-lho-close="x" aria-label="Close">' + LISP_HO_X + '</button>'
@@ -119,8 +122,8 @@ function lispHandoffMarkup(plat) {
             + '<h2 id="lhoTitle">Take the free test in the app</h2>'
             + '<p class="lho-sub">The same kind of word recording, and the full report is free. Your result is saved, so it’s your starting point if you decide to practice.</p></div>'
             + proof(['Sign in with one tap, then record', 'Audio only works. Face video is optional.', 'A report on each word you record'])
-            + '<div class="lho-actions"><a class="lho-cta" data-lho-choice="app" href="' + LISP_APP_URL + '">Take the Test in the App</a>'
-            + '<span class="lho-cap">Opens the App Store. The test and report are free.</span></div>'
+            + '<div class="lho-actions"><a class="lho-cta" data-lho-choice="app" href="' + (android ? lispPlayUrl('test_sheet') : LISP_APP_URL) + '">Take the Test in the App</a>'
+            + '<span class="lho-cap">' + (android ? 'Opens Google Play.' : 'Opens the App Store.') + ' The test and report are free.</span></div>'
             + '<a class="lho-web" data-lho-choice="browser" href="' + LISP_TEST_URL + '">Continue in browser instead</a>'
             + '<p class="lho-fine">After your report, the app offers a 3-day free trial of the practice program.</p>'
             + '</section>';
@@ -128,17 +131,18 @@ function lispHandoffMarkup(plat) {
     return '<section class="lho-panel lho-modal" id="lisp-app-modal" role="dialog" aria-modal="true" aria-labelledby="lhoTitle">'
         + '<button type="button" class="lho-x" data-lho-close="x" aria-label="Close">' + LISP_HO_X + '</button>'
         + '<div class="lho-cols"><div class="lho-left">'
-        + '<span class="lho-eyebrow">Free lisp test · iPhone</span>'
-        + '<h2 id="lhoTitle">Scan to take the free test on your iPhone</h2>'
+        + '<span class="lho-eyebrow">Free lisp test · iPhone &amp; Android</span>'
+        + '<h2 id="lhoTitle">Scan to take the free test on your phone</h2>'
         + '<p class="lho-sub">The test runs in the TopSpeech app. Sign in with one tap, record a set of words, and read your full report free.</p>'
         + proof(['Audio only works. Face video is optional.', 'A report on each word you record', 'Saved to your account as your baseline'])
-        + '<a class="lho-web" data-lho-choice="browser" href="' + LISP_TEST_URL + '">No iPhone? Take the test in this browser</a>'
+        + '<a class="lho-web" data-lho-choice="browser" href="' + LISP_TEST_URL + '">Rather not? Take the test in this browser</a>'
         + '</div><div class="lho-qrpanel">'
-        + '<div class="lho-qr"><img src="/lispspeechclinic/images/lisp-app-qr.svg?v=20261121" alt="QR code that opens the TopSpeech app on the App Store" width="184" height="184"></div>'
-        + '<span class="lho-qrcap">Point your iPhone camera here</span>'
+        + '<div class="lho-qr"><img src="/lispspeechclinic/images/lisp-app-qr.svg?v=20261121" alt="QR code that opens the TopSpeech app on your phone" width="184" height="184"></div>'
+        + '<span class="lho-qrcap">Point your phone camera here</span>'
         + '<a class="lho-badge" data-lho-choice="app_badge" href="' + LISP_APP_URL + '" target="_blank" rel="noopener"><img src="/lispspeechclinic/Download_on_the_App_Store_Badge_US-UK_RGB_blk_092917.svg" alt="Download on the App Store" width="120" height="40"></a>'
+        + '<a class="lho-badge" data-lho-choice="app_badge_play" href="' + lispPlayUrl('test_modal_badge') + '" target="_blank" rel="noopener"><img src="/therollracademy/GetItOnGooglePlay_Badge_Web_color_English.svg" alt="Get it on Google Play" width="135" height="40"></a>'
         + '</div></div>'
-        + '<p class="lho-fine">TopSpeech is available on iPhone. After your report, the app offers a 3-day free trial of the practice program.</p>'
+        + '<p class="lho-fine">TopSpeech is available on iPhone and Android. After your report, the app offers a 3-day free trial of the practice program.</p>'
         + '</section>';
 }
 // Opens the chooser. onBrowser runs when the taker picks the browser test.
@@ -146,7 +150,7 @@ function lispHandoffMarkup(plat) {
 function lispOpenHandoff(entry, onBrowser) {
     if (document.getElementById('lisp-handoff')) return;
     var plat = lispPlatform();
-    var surface = plat === 'ios' ? 'sheet' : 'modal';
+    var surface = (plat === 'ios' || plat === 'android') ? 'sheet' : 'modal';
     var base = { platform: plat, surface: surface, entry: entry, page: location.pathname };
     lispHandoffCss();
     var root = document.createElement('div');
@@ -194,7 +198,8 @@ function lispOpenHandoff(entry, onBrowser) {
             close();
             onBrowser();
         }
-        // app / app_badge: the link opens the App Store (posthog-tracking.js also logs app_store_click).
+        // app / app_badge / app_badge_play: the link opens the App Store or Google Play
+        // (posthog-tracking.js also logs app_store_click).
     });
 }
 window.lispOpenHandoff = lispOpenHandoff;
@@ -207,8 +212,8 @@ window.lispHandoffOnStart = function (resume) {
 };
 
 // Nav "Scan to download" (same button as Rollr): desktop opens the app-first modal
-// with the QR code; iPhone/iPad follow the link to the Lisp App Store page; the
-// button is hidden on Android (no Lisp app). Delegated: nav markup may be injected later.
+// with the QR code; iPhone/iPad follow the link to the Lisp App Store page; Android
+// goes to Google Play (the nav button itself stays hidden on Android). Delegated: nav markup may be injected later.
 (function () {
     if (lispPlatform() === 'android') document.documentElement.classList.add('is-android');
 })();
@@ -239,9 +244,10 @@ function lispOpenDownloadQr(source) {
             + '<div class="qr-modal-content">'
             + '<h2 class="qr-modal-title" id="lispQrTitle">Scan the QR code with your phone to download instantly.</h2>'
             + '<p class="qr-modal-sub">Personalized exercises. Track your progress.</p>'
-            + '<div class="qr-modal-card"><img src="/lispspeechclinic/images/lisp-app-download-qr.svg?v=20261121" alt="QR code to download the TopSpeech app on the App Store" class="qr-modal-img"></div>'
-            + '<div class="qr-modal-stores"><a href="' + LISP_APP_URL + '" target="_blank" rel="noopener" data-store="apple"><img src="/lispspeechclinic/Download_on_the_App_Store_Badge_US-UK_RGB_blk_092917.svg" alt="Download on the App Store"></a></div>'
-            + '<p class="qr-modal-foot">Scan to download the app for iPhone</p>'
+            + '<div class="qr-modal-card"><img src="/lispspeechclinic/images/lisp-app-download-qr.svg?v=20261121" alt="QR code to download the TopSpeech app" class="qr-modal-img"></div>'
+            + '<div class="qr-modal-stores"><a href="' + LISP_APP_URL + '" target="_blank" rel="noopener" data-store="apple"><img src="/lispspeechclinic/Download_on_the_App_Store_Badge_US-UK_RGB_blk_092917.svg" alt="Download on the App Store"></a>'
+            + '<a href="' + lispPlayUrl('download_qr_badge') + '" target="_blank" rel="noopener" data-store="google"><img src="/therollracademy/GetItOnGooglePlay_Badge_Web_color_English.svg" alt="Get it on Google Play"></a></div>'
+            + '<p class="qr-modal-foot">Scan to download the app for iPhone or Android</p>'
             + '</div>';
         document.body.appendChild(o);
         var close = function () {

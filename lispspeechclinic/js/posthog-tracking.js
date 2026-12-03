@@ -25,9 +25,14 @@
         // navigation without delaying it — the browser guarantees delivery even as
         // the page unloads. Replaces the (unreliable) inline onclick captures.
         document.addEventListener('click', function(e) {
-            const link = e.target.closest('a[href*="apps.apple.com"]');
+            const link = e.target.closest('a[href*="apps.apple.com"], a[href*="play.google.com"]');
             if (!link) return;
+            const play = link.href.indexOf('play.google.com') !== -1;
+            // On Android, App Store links are rerouted to Google Play by nav.js
+            // (lispGoToPlay), which logs its own app_store_click: don't count twice.
+            if (!play && /Android/i.test(navigator.userAgent)) return;
             posthog.capture('app_store_click', {
+                store: play ? 'play' : 'apple',
                 href: link.href,
                 section: link.closest('section')?.id || link.closest('section')?.className || 'unknown',
                 link_text: link.innerText.trim(),

@@ -360,7 +360,7 @@
     <!-- END POSTHOG ANALYTICS CODE -->
 
     <!-- Load PostHog Event Tracking -->
-    <script src="/lispspeechclinic/js/posthog-tracking.js?v=20260825"></script>
+    <script src="/lispspeechclinic/js/posthog-tracking.js?v=20261203a"></script>
 
 
     <script type="application/ld+json">
@@ -3542,7 +3542,7 @@
                     </button>
                     <div class="asmt-results-scroll">
                     <div id="voiceAnalysisContent"></div>
-                    <!-- iPhone/iPad only (nav.js lispPlatform): app card, Claude Design "Lisp free test → app handoff" -->
+                    <!-- iPhone/iPad + Android (nav.js lispPlatform): app card, Claude Design "Lisp free test → app handoff"; Android 2026-12-03 -->
                     <section class="asmt-app-card" id="lisp-app-results" aria-labelledby="asmtAppTitle" style="display:none;">
                       <h3 id="asmtAppTitle">Want to work on it? Start in the app.</h3>
                       <p>The practice program lives in the TopSpeech app. This web result doesn’t carry over, so the app records its own baseline, then focuses on your sounds.</p>
@@ -7098,9 +7098,17 @@
 
         function maybeShowAppCard() {
             var card = document.getElementById('lisp-app-results');
-            if (!card || typeof window.lispPlatform !== 'function' || window.lispPlatform() !== 'ios') return;
+            if (!card || typeof window.lispPlatform !== 'function') return;
+            var plat = window.lispPlatform();
+            if (plat !== 'ios' && plat !== 'android') return;
+            if (plat === 'android' && typeof window.lispPlayUrl === 'function') {
+                var cta = card.querySelector('.asmt-app-cta');
+                var cap = card.querySelector('.asmt-app-cap');
+                if (cta) cta.href = window.lispPlayUrl('results_card');
+                if (cap) cap.textContent = 'Opens Google Play. The baseline and its report are free.';
+            }
             card.style.display = '';
-            try { posthog.capture('results_app_card_view', { platform: 'ios' }); } catch (e) {}
+            try { posthog.capture('results_app_card_view', { platform: plat }); } catch (e) {}
         }
         function renderInlineResults() {
             // Stop any running loader animation timers (safety across resume paths).
@@ -9135,7 +9143,7 @@
     <!-- Enhanced Analytics -->
     <script src="/lispspeechclinic/js/enhanced-analytics.js?v=20260825"></script>
     <script src="/lispspeechclinic/js/login-modal.js?v=20260825"></script>
-    <script src="/lispspeechclinic/js/nav.js?v=20261121f"></script>
+    <script src="/lispspeechclinic/js/nav.js?v=20261203a"></script>
 
 
 
