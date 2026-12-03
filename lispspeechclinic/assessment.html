@@ -7597,13 +7597,14 @@
 
         // Results "Continue" → the app (2026-12-01: the lisp program lives in the
         // TopSpeech app; the web plans page is no longer reachable from results).
-        // iPhone/iPad → App Store (Lisp CPP); everything else → the scan-to-download
-        // QR screen. (Android: the lisp program isn't in the Android app yet.)
+        // iPhone/iPad → App Store (Lisp CPP); Android → Google Play (com.rollr.academy,
+        // lisp program from 1.27); everything else → the scan-to-download QR screen.
         function goToApp() {
             var plat = (typeof window.lispPlatform === 'function') ? window.lispPlatform() : 'other';
             try { posthog.capture('results_app_cta_click', { platform: plat }); } catch (e) {}
             try { gtag('event', 'results_cta_click', { event_category: 'conversion', event_label: 'inline_results_to_app_' + plat }); } catch (e) {}
             if (plat === 'ios' && typeof LISP_APP_URL === 'string') { window.location.href = LISP_APP_URL; return; }
+            if (plat === 'android' && typeof window.lispGoToPlay === 'function') { window.lispGoToPlay('results_continue'); return; }
             if (typeof window.lispOpenDownloadQr === 'function') { window.lispOpenDownloadQr('results_continue'); return; }
             if (typeof LISP_APP_URL === 'string') window.open(LISP_APP_URL, '_blank', 'noopener');
         }

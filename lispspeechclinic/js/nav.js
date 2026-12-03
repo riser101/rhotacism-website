@@ -21,6 +21,17 @@ function lispAssessmentDest() {
 // devices are unchanged. Returning/retake users keep the routing above.
 var LISP_APP_URL = 'https://apps.apple.com/app/id6751569088?ppid=25953659-1662-49e0-9bf3-036161ce27df';
 var LISP_TEST_URL = '/lispspeechclinic/assessment.html';
+// Android: the lisp program is in the Android app from 1.27 (34), package com.rollr.academy
+// (app/build.gradle.kts applicationId). Routing only; no Android UI yet.
+var LISP_PLAY_URL = 'https://play.google.com/store/apps/details?id=com.rollr.academy';
+function lispPlayUrl(source) {
+    return LISP_PLAY_URL + '&referrer=' + encodeURIComponent('utm_source=topspeech_web&utm_medium=lisp_site&utm_campaign=' + (source || 'site'));
+}
+function lispGoToPlay(source) {
+    lispHandoffTrack('app_store_click', { store: 'play', platform: 'android', section: source || 'site', page: location.pathname }, true);
+    window.location.href = lispPlayUrl(source);
+}
+window.lispGoToPlay = lispGoToPlay;
 function lispPlatform() {
     var ua = navigator.userAgent || '';
     if (/iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) return 'ios';
@@ -208,8 +219,8 @@ document.addEventListener('click', function (e) {
     lispHandoffTrack('nav_download_click', { platform: lispPlatform(), page: location.pathname, source: where });
     if (lispPlatform() === 'ios') return;
     e.preventDefault();
-    // Android: no Lisp app, so "Get it Now" runs the web test.
-    if (lispPlatform() === 'android') { window.location.href = lispAssessmentDest(); return; }
+    // Android: the Play Store listing (lisp program is in the Android app from 1.27).
+    if (lispPlatform() === 'android') { lispGoToPlay(where); return; }
     lispOpenDownloadQr(where);
 });
 

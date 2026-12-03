@@ -22,17 +22,20 @@
     posthog.init('phc_WFJFjSjFujXoTr85nd8fyZ6BdKtdo27RTADMbvnJn2O', { api_host: 'https://us.i.posthog.com', defaults: '2025-11-30' });
 
     // Target of the QR code in the desktop "Free Assessment" modal (nav.js).
-    // iPhone/iPad → the Lisp Program custom product page; anything else → the web test.
+    // iPhone/iPad → the Lisp Program custom product page; Android → Google Play; anything else → the web test.
     (function () {
       var APP = 'https://apps.apple.com/app/id6751569088?ppid=25953659-1662-49e0-9bf3-036161ce27df';
       var WEB = '/lispspeechclinic/assessment.html?web=1';
+      var PLAY = 'https://play.google.com/store/apps/details?id=com.rollr.academy&referrer=' + encodeURIComponent('utm_source=topspeech_web&utm_medium=lisp_site&utm_campaign=qr');
       var ua = navigator.userAgent || '';
       var ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      var android = !ios && /Android/i.test(ua);
       var src = new URLSearchParams(location.search).get('src') || 'direct';
-      posthog.capture('app_qr_scan', { src: src, platform: ios ? 'ios' : (/Android/i.test(ua) ? 'android' : 'other'), dest: ios ? 'app_store' : 'web_test' }, { transport: 'sendBeacon' });
-      if (!ios) document.getElementById('msg').textContent = 'Opening the free test…';
+      posthog.capture('app_qr_scan', { src: src, platform: ios ? 'ios' : (/Android/i.test(ua) ? 'android' : 'other'), dest: ios ? 'app_store' : (android ? 'play_store' : 'web_test') }, { transport: 'sendBeacon' });
+      if (android) document.getElementById('msg').textContent = 'Opening Google Play…';
+      else if (!ios) document.getElementById('msg').textContent = 'Opening the free test…';
       // Give the beacon a beat, then go. Fallback covers a blocked PostHog.
-      setTimeout(function () { location.replace(ios ? APP : WEB); }, 250);
+      setTimeout(function () { location.replace(ios ? APP : (android ? PLAY : WEB)); }, 250);
     })();
   </script>
   <noscript>
