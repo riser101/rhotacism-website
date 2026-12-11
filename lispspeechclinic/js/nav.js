@@ -24,7 +24,7 @@ var LISP_APP_URL = 'https://apps.apple.com/app/id6751569088?ppid=25953659-1662-4
 var LISP_TEST_URL = '/lispspeechclinic/assessment.html';
 // Android: the lisp program is in the Android app from 1.27 (34), package com.rollr.academy
 // (app/build.gradle.kts applicationId). Routing only; no Android UI yet.
-var LISP_PLAY_URL = 'https://play.google.com/store/apps/details?id=com.rollr.academy';
+var LISP_PLAY_URL = 'https://play.google.com/store/apps/details?id=com.rollr.academy&listing=lisp';
 function lispPlayUrl(source) {
     return LISP_PLAY_URL + '&referrer=' + encodeURIComponent('utm_source=topspeech_web&utm_medium=lisp_site&utm_campaign=' + (source || 'site'));
 }
