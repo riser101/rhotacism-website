@@ -1691,6 +1691,66 @@ padding: 1px 3px !important;
     </style>
 
     <link rel="stylesheet" href="/therollracademy/css/nav.css?v=20261212w">
+    <style>
+        /* Wide screens (>1440px): approved "Site-wide wide" boards (Claude Design 47ff8815, SW-hero/features/faq).
+           Sections span var(--content-w) from nav.css (1160px up to 1440px, then 100vw - 280px, max 2290px);
+           type, gaps and section padding scale with the viewport. Nothing in here applies at 1440px or below.
+           Inline-styled elements need !important. The advisory board (Wide v6) and the case study (.pr) keep their own rules. */
+        @media (min-width: 1441px) {
+            /* Hero: fills the content width, text column ~46% / media ~54% (never narrower than today's 600px text column) */
+            .hero-container { max-width: var(--content-w); gap: clamp(60px, 4vw, 96px); }
+            .hero-content { flex: 0 0 max(600px, (100% - clamp(60px, 4vw, 96px)) * 0.46); max-width: none; }
+            .hero-image-wrapper { flex: 1 1 0; max-width: none; min-width: 0; }
+            .hero-title { font-size: clamp(48px, 3.4vw, 72px); margin-bottom: clamp(24px, 1.35vw, 30px); }
+            .hero-subtitle { font-size: clamp(20px, 1.15vw, 24px); max-width: none; }
+            .hero-stats { padding: clamp(16px, 0.8vw, 20px) clamp(24px, 1.2vw, 28px); }
+            .stat-number { font-size: clamp(24px, 1.6vw, 36px); }
+            .stat-label { font-size: clamp(12px, 0.7vw, 15px); }
+            .hero .hero-main-cta { font-size: clamp(18px, 1.1vw, 24px) !important; }
+            .urgency-text { font-size: clamp(16px, 1vw, 21px); }
+
+            /* Section rhythm and headings */
+            .features, .benefits, .faq { padding: clamp(100px, 6vw, 120px) 0; }
+            .comparison.section { padding: clamp(80px, 5vw, 100px) 0 !important; }
+            .cta-section { padding: clamp(80px, 5vw, 100px) 0; }
+            .features h2, .comparison h2, .benefits h2, .faq h2 { font-size: clamp(42px, 2.6vw, 56px) !important; }
+            .cta-title { font-size: clamp(36px, 2.6vw, 56px); }
+            .features .text-center > p, .comparison .text-center > p, .benefits .text-center > p, .cta-subtitle { font-size: clamp(18px, 1.15vw, 24px) !important; }
+            .comparison .text-center > p, .benefits .text-center > p, .cta-subtitle { max-width: 33.4em !important; }   /* 600px at 18px */
+            .features .text-center > p { max-width: 50em !important; }                                                 /* 900px at 18px */
+            .features > .container > .text-center:first-child { max-width: none !important; margin-bottom: clamp(60px, 3.5vw, 90px) !important; }
+            .comparison .text-center { margin-bottom: clamp(60px, 3.5vw, 90px) !important; }
+
+            /* Features: 4 equal columns across the content width; the CTA panel matches the grid */
+            .features-grid { max-width: none; gap: clamp(32px, 2.4vw, 56px); margin-top: clamp(60px, 3.5vw, 90px); }
+            .feature-number { width: clamp(60px, 3.2vw, 82px); height: clamp(60px, 3.2vw, 82px); line-height: clamp(60px, 3.2vw, 82px); font-size: clamp(24px, 1.2vw, 31px); margin-bottom: clamp(20px, 1.5vw, 40px); }
+            .feature-item { padding-left: 0; padding-right: 0; }
+            .feature-title { font-size: clamp(22px, 1.35vw, 28px); min-height: 2.73em; }
+            .feature-description { font-size: clamp(16px, 1vw, 22px); }
+            .features-cta { max-width: none !important; margin-top: clamp(60px, 3.5vw, 90px) !important; margin-bottom: clamp(60px, 3.5vw, 90px) !important; padding: clamp(40px, 3vw, 72px) 24px !important; }
+            .features-cta .app-store-cta { width: clamp(240px, 15vw, 360px) !important; font-size: clamp(18px, 1.1vw, 24px) !important; }
+
+            /* Benefits */
+            .benefits-grid { gap: clamp(40px, 2.4vw, 56px); margin-top: clamp(60px, 3.5vw, 90px); }
+            .benefit-card { padding: clamp(40px, 2.4vw, 56px) clamp(30px, 2vw, 48px); }
+            .benefit-icon { width: clamp(80px, 4.2vw, 100px); height: clamp(80px, 4.2vw, 100px); font-size: clamp(32px, 1.7vw, 40px); }
+            .benefit-title { font-size: clamp(24px, 1.35vw, 30px); }
+            .benefit-description { font-size: clamp(16px, 1vw, 20px); }
+            .benefit-button { font-size: clamp(14px, 0.85vw, 18px); }
+
+            /* Bottom CTA */
+            .cta-section .hero-main-cta { font-size: clamp(18px, 1.1vw, 24px) !important; }
+            .risk-free { padding: clamp(20px, 1.4vw, 32px); font-size: clamp(16px, 1vw, 20px); }
+
+            /* FAQ: rows run the full content width, "+" at the right edge, answers keep a readable measure */
+            .faq .mb-6 { margin-bottom: clamp(48px, 3.5vw, 90px); }
+            .faq-list { max-width: none !important; }
+            .faq-item { padding: clamp(6px, 0.6vw, 14px) 0; }
+            .faq-question { font-size: clamp(18px, 1.05vw, 24px); margin-bottom: clamp(15px, 0.9vw, 20px); }
+            .faq-question span { font-size: clamp(24px, 1.35vw, 31px); }
+            .faq-answer { font-size: clamp(16px, 1vw, 22px); max-width: 820px; padding-right: 0; }
+        }
+    </style>
 </head>
 <body>
     <!-- NAV_PLACEHOLDER -->
@@ -1946,7 +2006,7 @@ padding: 1px 3px !important;
             </div>
 
             <!-- App Store Logo -->
-            <div class="text-center" style="margin-top: 60px; margin-bottom: 60px; background: rgba(255, 255, 255, 0.9); backdrop-filter: blur(10px); border-radius: 12px; padding: 40px 24px; border: 1px solid rgba(255, 255, 255, 0.2); max-width: 1200px; margin-left: auto; margin-right: auto;">
+            <div class="text-center features-cta" style="margin-top: 60px; margin-bottom: 60px; background: rgba(255, 255, 255, 0.9); backdrop-filter: blur(10px); border-radius: 12px; padding: 40px 24px; border: 1px solid rgba(255, 255, 255, 0.2); max-width: 1200px; margin-left: auto; margin-right: auto;">
                 <h3 class="feature-title" style="color: black; margin-bottom: 20px;">Fix Your Speech Impediment conveniently.</h3>
                 <!-- Star Rating Box -->
                 <div style="margin-bottom: 24px; position: relative;">
@@ -2207,7 +2267,7 @@ padding: 1px 3px !important;
                 <h2 style="font-size: 42px; font-weight: 700; color: white;">Frequently Asked Questions</h2>
             </div>
 
-            <div style="max-width: 800px; margin: 0 auto;">
+            <div class="faq-list" style="max-width: 800px; margin: 0 auto;">
 
                 <div class="faq-item">
                     <div class="faq-question">
