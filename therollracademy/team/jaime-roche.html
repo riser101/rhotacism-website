@@ -69,7 +69,7 @@
         }
 
         .container {
-            max-width: 1200px;
+            max-width: var(--container-w, 1200px);
             margin: 0 auto;
             padding: 0 20px;
         }
@@ -113,7 +113,7 @@
         }
 
         .profile-container {
-            max-width: 1200px;
+            max-width: 1160px;   /* the width it had inside the 1200px .container; keeps the bio at its measure now that .container widens above 1440px */
             margin: 0 auto;
             background: transparent;
             border-radius: 16px;

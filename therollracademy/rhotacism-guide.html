@@ -84,7 +84,7 @@
         }
 
         .container {
-            max-width: 1200px;
+            max-width: var(--container-w, 1200px);
             margin: 0 auto;
             padding: 0 20px;
         }
@@ -625,7 +625,7 @@
         }
 
         .main-layout {
-            max-width: 1400px;
+            max-width: max(1400px, var(--content-w, 1160px) + 80px);   /* wide screens: content = --content-w */
             margin: 0 auto;
             padding: 0 40px;
         }
