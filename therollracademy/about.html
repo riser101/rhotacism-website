@@ -441,6 +441,11 @@ color: rgba(255, 255, 255, 0.9);
 margin-bottom: 20px;
 }
 
+/* Wide screens: the story columns grow with --content-w; keep the paragraphs at a readable measure. */
+@media (min-width: 1441px) {
+.about-content p { max-width: 860px; }
+}
+
 .values-section .about-content p {
 color: rgba(255, 255, 255, 0.9);
 }
