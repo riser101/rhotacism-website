@@ -121,7 +121,7 @@
         .navbar.scrolled .nav-logo { color: white; }
         .navbar.scrolled .nav-menu a { color: rgba(255, 255, 255, 0.95); }
 
-        .nav-container { max-width: 1200px; margin: 0 auto; padding: 0 12px; display: flex; justify-content: space-between; align-items: center; }
+        .nav-container { max-width: var(--container-w, 1200px); margin: 0 auto; padding: 0 12px; display: flex; justify-content: space-between; align-items: center; }
         .nav-logo { font-family: 'Quicksand', sans-serif; font-size: 20px; font-weight: 700; color: white; text-decoration: none; position: relative; transition: all 0.3s ease; text-shadow: 0 2px 8px rgba(0,0,0,0.3); }
         .nav-logo::after { content: ''; position: absolute; bottom: -2px; left: 0; right: 0; height: 2px; background: linear-gradient(90deg, transparent, #FF9800, transparent); opacity: 0; transition: opacity 0.3s ease; }
         .nav-logo-text { display: inline; }
@@ -417,7 +417,7 @@
             .resource-section { padding: 40px 0; }
         }
     </style>
-    <link rel="stylesheet" href="css/nav.css?v=20260825">
+    <link rel="stylesheet" href="css/nav.css?v=20261212w">
 </head>
 <body>
     <!-- NAV_PLACEHOLDER -->

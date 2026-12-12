@@ -1,4 +1,14 @@
 /* Navigation Styles - Transparent Design */
+
+/* Site-wide content width ("Wide" layout, Dec 2026). Every page loads this file, so the
+   width is defined once here. Up to a 1440px viewport it is exactly today's 1160px
+   (1200px container minus 2 x 20px padding); above that the content keeps ~140px side
+   margins, capped at 2290px. max-width only, so a vertical scrollbar can't cause overflow. */
+:root {
+    --content-w: clamp(1160px, 100vw - 280px, 2290px);
+    --container-w: calc(var(--content-w) + 40px);
+}
+
 .navbar {
 background: #000000;
 padding: 5.25px 0;
@@ -43,7 +53,7 @@ color: rgba(255, 255, 255, 0.95);
 }
 
 .nav-container {
-max-width: 1200px;
+max-width: var(--container-w, 1200px);
 margin: 0 auto;
 padding: 0 12px;
 display: flex;
