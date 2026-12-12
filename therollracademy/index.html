@@ -1008,7 +1008,18 @@ margin-top: 20px;
             .advisory-progress .ap-track { display: block; }
         }
         @media (min-width: 1240px) {
-            .see-more-btn { right: auto; left: 1132px; }
+            .see-more-btn { right: auto; left: calc(100% - 38px); }
+        }
+        /* Wide v6: fluid row above 1440px. W = 100vw - 270px (135px each side), 4 cards share W, 4:5 photos, heading left-aligned to the row */
+        @media (min-width: 1441px) {
+            .advisory-board { --adv-w: max(1170px, calc(100vw - 270px)); --adv-card: calc((var(--adv-w) - 42px) / 4); --adv-photo-h: calc((var(--adv-card) - 32px) * 1.25); }
+            .advisory-board > .container { max-width: none; width: var(--adv-w); padding: 0; }
+            .advisory-board > .container > .text-left { margin-left: 0 !important; margin-right: 0 !important; }
+            .advisory-board .advisory-scroll-wrap { margin: 0 !important; max-width: none !important; }
+            .advisory-board .advisory-scroll-wrap .advisory-grid { max-width: none !important; }
+            .advisory-board .advisory-scroll-wrap .advisor-card { flex: 0 0 var(--adv-card) !important; width: var(--adv-card) !important; }
+            .advisory-board .advisory-scroll-wrap .advisor-avatar { width: calc(var(--adv-card) - 32px) !important; height: var(--adv-photo-h) !important; }
+            .advisory-board .see-more-btn { top: calc(13px + 0.65 * var(--adv-photo-h) - 38px); }
         }
         @media (max-width: 600px) {
             .advisory-board .advisory-scroll-wrap { margin: 0 !important; max-width: none !important; }
@@ -2667,7 +2678,7 @@ padding: 1px 3px !important;
             var thumb = prog.querySelector('.ap-thumb');
             var pills = prog.querySelectorAll('.ap-pills span');
             function gap() { return parseFloat(getComputedStyle(grid).columnGap) || 0; }
-            function step() { return cards[0].offsetWidth + gap(); }
+            function step() { return cards[0].getBoundingClientRect().width + gap(); }
             function maxScroll() { return grid.scrollWidth - grid.clientWidth; }
             function atEnd() { return grid.scrollLeft >= maxScroll() - 2; }
             function sync() {
