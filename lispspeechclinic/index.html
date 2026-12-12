@@ -997,13 +997,20 @@ font-style: italic;
             /* Hidden on desktop */
         }
 
-        /* See-more arrow (approved design: Claude Design canvas, boardcerts-sized cards) */
+        /* See-more arrow + progress (approved v2 design, Claude Design canvas) */
         .advisory-scroll-wrap { position: relative; max-width: 1200px; margin: 0 auto; }
         .see-more-btn { display: none; position: absolute; width: 76px; height: 76px; border-radius: 50%; border: 0; padding: 0; background: #FFE3CF; box-shadow: 0 10px 28px rgba(0,0,0,0.38), 0 2px 6px rgba(0,0,0,0.25); align-items: center; justify-content: center; cursor: pointer; z-index: 5; transition: transform 0.2s ease; }
         .see-more-btn svg { width: 34px; height: 34px; transition: transform 0.3s ease; }
         .see-more-btn.at-end svg { transform: rotate(180deg); }
         .see-more-btn:hover { transform: scale(1.06); }
         .see-more-btn:focus-visible { outline: 2px solid #FF8B42; outline-offset: 3px; }
+        .advisory-progress { display: none; align-items: center; justify-content: center; gap: 14px; margin-top: 28px; }
+        .advisory-progress .ap-label { font-size: 12px; line-height: 16px; color: #A8A598; font-variant-numeric: tabular-nums; }
+        .advisory-progress .ap-track { display: none; position: relative; width: 200px; height: 4px; border-radius: 2px; background: rgba(245,240,232,0.25); }
+        .advisory-progress .ap-thumb { position: absolute; top: 0; height: 4px; border-radius: 2px; background: #FF8B42; transition: left 0.25s ease; }
+        .advisory-progress .ap-pills { display: none; align-items: center; gap: 6px; }
+        .advisory-progress .ap-pills span { display: block; width: 6px; height: 4px; border-radius: 2px; background: rgba(245,240,232,0.25); transition: width 0.25s ease, background 0.25s ease; }
+        .advisory-progress .ap-pills span.on { width: 20px; background: #FF8B42; }
         @media (min-width: 1025px) {
             .advisory-scroll-wrap { margin: 0 -10px 0 0 !important; max-width: 1170px !important; }
             .advisory-scroll-wrap .advisory-grid { display: flex !important; gap: 14px !important; max-width: 1170px !important; margin: 0 !important; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; padding-bottom: 4px; }
@@ -1014,21 +1021,28 @@ font-style: italic;
             .advisory-scroll-wrap .advisor-card > div:not(.advisor-avatar),
             .advisory-scroll-wrap .advisor-card a { margin-left: 12px !important; margin-right: 12px !important; }
             .see-more-btn { display: flex; right: 6px; top: 230px; }
+            .advisory-progress { display: flex; }
+            .advisory-progress .ap-track { display: block; }
         }
         @media (min-width: 1240px) {
             .see-more-btn { right: auto; left: 1132px; }
         }
         @media (max-width: 600px) {
+            .advisory-board .advisory-scroll-wrap { margin: 0 !important; max-width: none !important; }
+            .advisory-board .advisory-scroll-wrap .advisory-grid { display: flex !important; gap: 12px !important; overflow-x: auto !important; overflow-y: hidden; margin: 0 -16px !important; max-width: none !important; padding: 0 calc(100vw - 302px) 4px 20px !important; scroll-snap-type: x mandatory; scroll-padding-left: 20px; scrollbar-width: none; }
+            .advisory-board .advisory-scroll-wrap .advisory-grid::-webkit-scrollbar { display: none; }
+            .advisory-board .advisory-scroll-wrap .mobile-carousel-container { display: contents !important; transform: none !important; width: auto !important; }
             .advisory-board .advisory-scroll-wrap .carousel-btn-left, .advisory-board .advisory-scroll-wrap .carousel-btn-right { display: none !important; }
-            .advisory-board .advisory-scroll-wrap .advisor-card { flex: 0 0 calc(20% - 76px) !important; width: auto !important; margin: 0 38px !important; padding: 12px 16px 16px !important; box-sizing: border-box; }
-            .advisory-board .advisory-scroll-wrap .advisor-avatar { width: 100% !important; aspect-ratio: 4 / 5 !important; height: auto !important; margin: 0 0 20px !important; border-radius: 12px !important; background-position: center 18% !important; }
+            .advisory-board .advisory-scroll-wrap .advisor-card { flex: 0 0 282px !important; width: 282px !important; margin: 0 !important; padding: 12px 16px 16px !important; box-sizing: border-box; scroll-snap-align: start; }
+            .advisory-board .advisory-scroll-wrap .advisor-avatar { width: 250px !important; height: 313px !important; aspect-ratio: auto !important; margin: 0 0 20px !important; border-radius: 12px !important; background-position: center 18% !important; }
             .advisory-board .advisory-scroll-wrap .advisor-card h4,
             .advisory-board .advisory-scroll-wrap .advisor-card > div:not(.advisor-avatar) { text-align: left !important; margin-left: 12px !important; margin-right: 12px !important; }
             .advisory-board .advisory-scroll-wrap .advisor-card a { align-self: flex-start !important; margin-left: 12px !important; }
-            .see-more-btn { display: flex; width: 56px; height: 56px; left: calc(50% + 113px); top: 220px; }
+            .see-more-btn { display: flex; width: 56px; height: 56px; left: 258px; top: 242px; }
             .see-more-btn svg { width: 26px; height: 26px; }
+            .advisory-progress { display: flex; margin-top: 20px; }
+            .advisory-progress .ap-pills { display: flex; }
         }
-
         /* Tablet: show grid with 3 cards */
         @media (max-width: 1024px) and (min-width: 601px) {
             .advisory-board .advisory-grid {
@@ -1981,6 +1995,11 @@ Learn more about <a
                 <button class="see-more-btn" id="seeMoreBtn" type="button" aria-label="See more advisors">
                     <svg viewBox="0 0 24 24" fill="none" stroke="#141414" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h17"/><path d="M14 6l6 6-6 6"/></svg>
                 </button>
+                <div class="advisory-progress" id="advisoryProgress" aria-hidden="true">
+                    <span class="ap-label"></span>
+                    <div class="ap-track"><span class="ap-thumb"></span></div>
+                    <div class="ap-pills"><span></span><span></span><span></span><span></span><span></span></div>
+                </div>
             </div>
         </div>
     </section>
@@ -2820,26 +2839,37 @@ Learn more about <a
             carousel.style.transform = `translateX(${translateX}%)`;
         }
 
-        // See-more arrow: desktop scrolls the row one card, mobile advances the carousel
+        // Advisory row: arrow scrolls one card, progress label/track/pills follow the scroll
         (function () {
             var btn = document.getElementById('seeMoreBtn');
             var grid = document.getElementById('advisoryGrid');
-            if (!btn || !grid) return;
-            var mq = window.matchMedia('(max-width: 600px)');
-            function atEnd() {
-                if (mq.matches) return currentCardIndex === totalCards - 1;
-                return grid.scrollLeft + grid.clientWidth >= grid.scrollWidth - 2;
-            }
+            var prog = document.getElementById('advisoryProgress');
+            if (!btn || !grid || !prog) return;
+            var cards = grid.querySelectorAll('.advisor-card');
+            var label = prog.querySelector('.ap-label');
+            var thumb = prog.querySelector('.ap-thumb');
+            var pills = prog.querySelectorAll('.ap-pills span');
+            function gap() { return parseFloat(getComputedStyle(grid).columnGap) || 0; }
+            function step() { return cards[0].offsetWidth + gap(); }
+            function maxScroll() { return grid.scrollWidth - grid.clientWidth; }
+            function atEnd() { return grid.scrollLeft >= maxScroll() - 2; }
             function sync() {
+                var n = cards.length, st = step();
+                var first = Math.min(n - 1, Math.round(grid.scrollLeft / st));
+                var vis = Math.max(1, Math.round(grid.clientWidth / st));
                 var e = atEnd();
+                if (e) first = Math.max(first, n - vis);
                 btn.classList.toggle('at-end', e);
                 btn.setAttribute('aria-label', e ? 'Back to first advisor' : 'See more advisors');
+                label.textContent = vis === 1 ? (first + 1) + ' / ' + n : (first + 1) + '\u2013' + Math.min(n, first + vis) + ' of ' + n;
+                var w = vis / n * 100;
+                thumb.style.width = w + '%';
+                thumb.style.left = (maxScroll() > 0 ? grid.scrollLeft / maxScroll() * (100 - w) : 0) + '%';
+                for (var i = 0; i < pills.length; i++) pills[i].classList.toggle('on', i === first);
             }
             btn.addEventListener('click', function () {
-                if (mq.matches) { nextCard(); }
-                else if (atEnd()) { grid.scrollTo({ left: 0, behavior: 'smooth' }); }
-                else { grid.scrollBy({ left: 296, behavior: 'smooth' }); }
-                setTimeout(sync, 60);
+                if (atEnd()) { grid.scrollTo({ left: 0, behavior: 'smooth' }); }
+                else { grid.scrollBy({ left: step(), behavior: 'smooth' }); }
             });
             grid.addEventListener('scroll', sync, { passive: true });
             window.addEventListener('resize', sync);
