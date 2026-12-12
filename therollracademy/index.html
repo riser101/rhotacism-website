@@ -1015,6 +1015,14 @@ margin-top: 20px;
         @media (min-width: 1240px) {
             .see-more-btn { right: auto; left: calc(100% - 38px); }
         }
+        /* End of the row: the flipped arrow moves to the row's left edge (mirror of the right position, same top). Below 1240px the row has no room outside its left edge, so it mirrors right: 6px instead */
+        @media (min-width: 1025px) {
+            .see-more-btn { transition: transform 0.2s ease, left 0.25s ease, right 0.25s ease; }
+            .see-more-btn.at-end { right: calc(100% - 82px); }
+        }
+        @media (min-width: 1240px) {
+            .see-more-btn.at-end { right: auto; left: -38px; }
+        }
         /* Wide v6: fluid row above 1440px. W = 100vw - 270px (135px each side), 4 cards share W, 4:5 photos, heading left-aligned to the row */
         @media (min-width: 1441px) {
             .advisory-board { --adv-w: max(1170px, calc(100vw - 270px)); --adv-card: calc((var(--adv-w) - 42px) / 4); --adv-photo-h: calc((var(--adv-card) - 32px) * 1.25); }
