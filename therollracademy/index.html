@@ -980,7 +980,39 @@ margin-top: 20px;
     display: none; /* Hidden on desktop */
 }
 
-/* Tablet: show grid with 3 cards */
+/* See-more arrow (approved design: Claude Design canvas, boardcerts-sized cards) */
+        .advisory-scroll-wrap { position: relative; max-width: 1200px; margin: 0 auto; }
+        .see-more-btn { display: none; position: absolute; width: 76px; height: 76px; border-radius: 50%; border: 0; padding: 0; background: #FFE3CF; box-shadow: 0 10px 28px rgba(0,0,0,0.38), 0 2px 6px rgba(0,0,0,0.25); align-items: center; justify-content: center; cursor: pointer; z-index: 5; transition: transform 0.2s ease; }
+        .see-more-btn svg { width: 34px; height: 34px; transition: transform 0.3s ease; }
+        .see-more-btn.at-end svg { transform: rotate(180deg); }
+        .see-more-btn:hover { transform: scale(1.06); }
+        .see-more-btn:focus-visible { outline: 2px solid #FF8B42; outline-offset: 3px; }
+        @media (min-width: 1025px) {
+            .advisory-scroll-wrap { margin: 0 -10px 0 0 !important; max-width: 1170px !important; }
+            .advisory-scroll-wrap .advisory-grid { display: flex !important; gap: 14px !important; max-width: 1170px !important; margin: 0 !important; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; padding-bottom: 4px; }
+            .advisory-scroll-wrap .advisory-grid::-webkit-scrollbar { display: none; }
+            .advisory-scroll-wrap .advisor-card { flex: 0 0 282px !important; width: 282px !important; padding: 12px 16px 16px !important; box-sizing: border-box; scroll-snap-align: start; }
+            .advisory-scroll-wrap .advisor-avatar { width: 250px !important; height: 313px !important; border-radius: 12px !important; margin-bottom: 20px !important; }
+            .advisory-scroll-wrap .advisor-card h4,
+            .advisory-scroll-wrap .advisor-card > div:not(.advisor-avatar),
+            .advisory-scroll-wrap .advisor-card a { margin-left: 12px !important; margin-right: 12px !important; }
+            .see-more-btn { display: flex; right: 6px; top: 230px; }
+        }
+        @media (min-width: 1240px) {
+            .see-more-btn { right: auto; left: 1132px; }
+        }
+        @media (max-width: 600px) {
+            .advisory-board .advisory-scroll-wrap .carousel-btn-left, .advisory-board .advisory-scroll-wrap .carousel-btn-right { display: none !important; }
+            .advisory-board .advisory-scroll-wrap .advisor-card { flex: 0 0 calc(20% - 76px) !important; width: auto !important; margin: 0 38px !important; padding: 12px 16px 16px !important; box-sizing: border-box; }
+            .advisory-board .advisory-scroll-wrap .advisor-avatar { width: 100% !important; aspect-ratio: 4 / 5 !important; height: auto !important; margin: 0 0 20px !important; border-radius: 12px !important; background-position: center 18% !important; }
+            .advisory-board .advisory-scroll-wrap .advisor-card h4,
+            .advisory-board .advisory-scroll-wrap .advisor-card > div:not(.advisor-avatar) { text-align: left !important; margin-left: 12px !important; margin-right: 12px !important; }
+            .advisory-board .advisory-scroll-wrap .advisor-card a { align-self: flex-start !important; margin-left: 12px !important; }
+            .see-more-btn { display: flex; width: 56px; height: 56px; left: calc(50% + 113px); top: 220px; }
+            .see-more-btn svg { width: 26px; height: 26px; }
+        }
+
+        /* Tablet: show grid with 3 cards */
 @media (max-width: 1024px) and (min-width: 601px) {
     .advisory-board .advisory-grid {
         display: grid !important;
@@ -1756,7 +1788,8 @@ padding: 1px 3px !important;
                 <p style="font-size: 18px; color: white;  margin: 0; line-height: 1.6;">Clinical protocol developed by board-certified Speech Language Pathologists. We translated decades of in-clinic experience into a structured, self-paced pathway to ensure your success.</p>
             </div>
 
-            <div class="advisory-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 30px; max-width: 1200px; margin: 0 auto; align-items: stretch;">
+            <div class="advisory-scroll-wrap">
+            <div class="advisory-grid" id="advisoryGrid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 30px; max-width: 1200px; margin: 0 auto; align-items: stretch;">
                 <button class="carousel-btn-left" id="prevBtn" onclick="previousCard()" style="display: none;">
                     <svg viewBox="0 0 24 24">
                         <path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z"/>
@@ -1798,12 +1831,16 @@ padding: 1px 3px !important;
                     </div>
 
                     <div class="advisor-card" style="background: rgba(255, 255, 255, 0.1); backdrop-filter: blur(10px); border-radius: 16px; padding: 30px; text-align: center; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1); border: 1px solid rgba(255, 255, 255, 0.2); position: relative; transition: transform 0.3s ease; display: flex; flex-direction: column; height: 100%;">
-                        <div class="advisor-avatar" style="width: 100%; height: 294px; background: url('/therollracademy/1517578395354.jpeg') center center/cover; border-radius: 12px; margin-bottom: 24px;"></div>
+                        <div class="advisor-avatar" style="width: 100%; height: 294px; background: url('/therollracademy/advisor-peter-stoll.jpg') center 18%/cover; border-radius: 12px; margin-bottom: 24px;"></div>
                         <h4 style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 20px; font-weight: 700; color: white; margin-bottom: 8px; text-align: left;">Peter Stoll</h4>
                         <div style="color: rgba(255, 255, 255, 0.9); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 24px; flex-grow: 1; text-align: left;">M.S., CCC-SLP</div>
                         <a href="team/peter-stoll.html" style="display: inline-block; color: white; text-decoration: none; font-weight: 400; font-size: 14px; transition: all 0.2s ease; background: rgba(255, 255, 255, 0.15); border: 2px solid rgba(255, 255, 255, 0.4); padding: 8px 16px; align-self: flex-start; border-radius: 6px;" onmouseover="this.style.background='rgba(255, 255, 255, 0.25)'" onmouseout="this.style.background='rgba(255, 255, 255, 0.15)'">View Profile →</a>
                     </div>
                 </div>
+            </div>
+                <button class="see-more-btn" id="seeMoreBtn" type="button" aria-label="See more advisors">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="#141414" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h17"/><path d="M14 6l6 6-6 6"/></svg>
+                </button>
             </div>
         </div>
     </section>
@@ -2599,6 +2636,32 @@ padding: 1px 3px !important;
             const translateX = -currentCardIndex * 20;
             carousel.style.transform = `translateX(${translateX}%)`;
         }
+
+        // See-more arrow: desktop scrolls the row one card, mobile advances the carousel
+        (function () {
+            var btn = document.getElementById('seeMoreBtn');
+            var grid = document.getElementById('advisoryGrid');
+            if (!btn || !grid) return;
+            var mq = window.matchMedia('(max-width: 600px)');
+            function atEnd() {
+                if (mq.matches) return currentCardIndex === totalCards - 1;
+                return grid.scrollLeft + grid.clientWidth >= grid.scrollWidth - 2;
+            }
+            function sync() {
+                var e = atEnd();
+                btn.classList.toggle('at-end', e);
+                btn.setAttribute('aria-label', e ? 'Back to first advisor' : 'See more advisors');
+            }
+            btn.addEventListener('click', function () {
+                if (mq.matches) { nextCard(); }
+                else if (atEnd()) { grid.scrollTo({ left: 0, behavior: 'smooth' }); }
+                else { grid.scrollBy({ left: 296, behavior: 'smooth' }); }
+                setTimeout(sync, 60);
+            });
+            grid.addEventListener('scroll', sync, { passive: true });
+            window.addEventListener('resize', sync);
+            sync();
+        })();
 
         // FAQ Toggle Functionality - Simple and Reliable
         setTimeout(function() {
