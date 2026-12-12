@@ -26,6 +26,23 @@
     <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;600;700&#x26;family=Inter:wght@300;400;500;600;700&#x26;display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/therollracademy/css/login-modal.css?v=20260908">
     <link rel="stylesheet" href="/therollracademy/css/progress-recordings.css?v=20260915">
+    <style>
+        /* Case-study section (section.pr) vertical spacing, >=1025px only (mobile/tablet keep progress-recordings.css values).
+           Section padding = the advisory-board rule; each gap is clamp(previous px, target/1772px in vw, 1.45x target), so it equals the target at 1772px and scales with the viewport. */
+        @media (min-width: 1025px) {
+            .pr { padding-top: clamp(56px, 5vw, 128px); padding-bottom: clamp(56px, 5vw, 128px); }
+            .pr-kicker { margin-bottom: clamp(10px, 0.6772vw, 17.4px); }   /* 12 at 1772 */
+            .pr-title { margin-bottom: clamp(10px, 0.7901vw, 20.3px); }    /* 14 */
+            .pr-lede { margin-bottom: clamp(14px, 1.3544vw, 34.8px); }     /* 24 */
+            .pr-tabs { margin-bottom: clamp(12px, 1.0158vw, 26.1px); }     /* 18 */
+            .pr-panel { padding: clamp(14px, 1.0158vw, 26.1px) clamp(28px, 1.8059vw, 46.4px) clamp(18px, 1.2415vw, 31.9px); } /* 18 32 22 */
+            .pr-meta { margin-bottom: clamp(10px, 0.6772vw, 17.4px); }     /* 12 */
+            .pr-stage { margin-top: clamp(12px, 0.7901vw, 20.3px); }       /* 14 */
+            .pr-track { margin-top: clamp(10px, 0.6772vw, 17.4px); }       /* 12 */
+            .pr-labels { margin-top: clamp(6px, 0.4515vw, 11.6px); }       /* 8 */
+            .pr-cta { margin-top: clamp(24px, 1.8059vw, 46.4px); }         /* 32 */
+        }
+    </style>
 
     <!-- WebSite Schema for Brand Name -->
     <script type="application/ld+json">
