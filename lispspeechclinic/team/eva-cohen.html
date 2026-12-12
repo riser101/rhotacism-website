@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Eva Cohen, M.A., CCC-SLP - Lisp Speech Clinic</title>
+    <link rel="icon" type="image/png" href="/favicon.png">
+    <link rel="apple-touch-icon" href="/favicon.png">
+    <meta name="description"
+        content="Meet Eva Cohen, M.A., CCC-SLP. Licensed speech-language pathologist with over 15 years of experience helping children and adults, and a review partner at TopSpeech.">
+    <link rel="canonical" href="https://topspeech.health/lispspeechclinic">
+    <meta name="robots" content="index, follow">
+    <meta name="author" content="The Rollr Academy">
+    <meta name="keywords"
+        content="lisp, sibilant lisp, lateral lisp, interdental lisp, speech therapy, speech impediment, adult lisp, fix lisp, S sound, Z sound">
+    <meta property="og:title" content="Fix Lisp in Adults: Online Lisp Speech Therapy App">
+    <meta property="og:description"
+        content="Fix lisp speech impediment with Lisp Speech Clinic. Personalized program for adults to correct sibilant sounds and overcome lisping.">
+    <meta property="og:url" content="https://topspeech.health/lispspeechclinic">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="The Rollr Academy">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Fix Lisp in Adults: Online Lisp Speech Therapy App">
+    <meta name="twitter:description"
+        content="Fix lisp speech impediment with Lisp Speech Clinic. Personalized program for adults to correct sibilant sounds and overcome lisping.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;600;700&#x26;family=Inter:wght@300;400;500;600;700&#x26;display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="/lispspeechclinic/css/login-modal.css?v=20260825">
+
+    <!-- Google tag (gtag.js) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-584ZMQTPSE"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag() { dataLayer.push(arguments); }
+        gtag('js', new Date());
+
+        gtag('config', 'G-584ZMQTPSE');
+    </script>
+    <style>
+
+body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-weight: 400;
+    line-height: 1.6;
+    color: white; 
+    overflow-x: hidden;
+    background: linear-gradient(160deg, #1a1a1a 0%, #252500 40%, #454500 70%, #1a1a1a 100%);
+    background-attachment: fixed;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+@media (max-width: 768px) {
+    body { background: #1a1a1a; display: flex; flex-direction: column; }
+    body::before {
+        content: ''; position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1;
+        background: linear-gradient(160deg, #1a1a1a 0%, #252500 40%, #454500 70%, #1a1a1a 100%);
+    }
+}
+
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+
+        /* Header */
+        .header {
+            color: white;
+            padding: 100px 0 30px;
+            text-align: center;
+        }
+
+        .header::after {
+            content: '';
+            display: block;
+            width: 800px;
+            height: 0.5px;
+            background: rgba(255, 255, 255, 0.3);
+            margin: 30px auto 0;
+        }
+
+        .header h1 {
+            font-family: 'Inter', sans-serif;
+            font-size: 48px;
+            font-weight: 700;
+            margin-bottom: 16px;
+            color: white;
+        }
+
+        .header .subtitle {
+            font-size: 20px;
+            color: white;
+            max-width: 800px;
+            margin: 0 auto;
+            line-height: 1.6;
+        }
+
+        /* Profile Section */
+        .profile-section {
+            padding: 40px 0;
+            flex: 1;
+        }
+
+        .profile-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: transparent;
+            border-radius: 16px;
+            padding: 60px;
+        }
+
+        .profile-header {
+            display: flex;
+            gap: 40px;
+            margin-bottom: 40px;
+            align-items: flex-start;
+        }
+
+        .profile-image {
+            width: 280px;
+            height: 280px;
+            border-radius: 12px;
+            border: 3px solid #000000;
+            background-size: cover;
+            background-position: center;
+            flex-shrink: 0;
+        }
+
+        .profile-info {
+            flex: 1;
+        }
+
+        .profile-name {
+            font-family: 'Inter', sans-serif;
+            font-size: 36px;
+            font-weight: 700;
+            color: white;
+            margin-bottom: 12px;
+        }
+
+        .profile-credentials {
+            color: rgba(255, 255, 255, 0.9);
+            font-weight: 600;
+            font-size: 16px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 16px;
+        }
+
+        .profile-specialty {
+            color: rgba(255, 255, 255, 0.8);
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 24px;
+        }
+
+        .certification-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: #000000;
+            padding: 8px 16px;
+            border-radius: 25px;
+            color: white;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .certification-badge img {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+        }
+
+        .profile-content {
+            color: white;
+            line-height: 1.8;
+        }
+
+        .section-heading {
+            font-family: 'Inter', sans-serif;
+            font-size: 24px;
+            font-weight: 700;
+            color: white;
+            margin-bottom: 16px;
+            margin-top: 32px;
+        }
+
+        .section-heading:first-of-type {
+            margin-top: 0;
+        }
+
+        .profile-content p {
+            margin-bottom: 16px;
+            font-size: 16px;
+        }
+
+        .expertise-list {
+            list-style: none;
+            padding: 0;
+            margin: 16px 0;
+        }
+
+        .expertise-list li {
+            color: white;
+            padding: 8px 0 8px 28px;
+            position: relative;
+            line-height: 1.6;
+        }
+
+        .expertise-list li::before {
+            content: '•';
+            position: absolute;
+            left: 0;
+            color: white;
+            font-weight: 400;
+            font-size: 20px;
+        }
+
+        .back-link {
+            display: inline-block;
+            margin-top: 40px;
+            color: rgba(255, 255, 255, 0.9);
+            text-decoration: none;
+            font-weight: 400;
+            font-size: 16px;
+            transition: all 0.2s ease;
+        }
+
+        .back-link:hover {
+            text-decoration: underline;
+            color: white;
+        }
+
+        /* Mobile Responsive */
+        @media (max-width: 768px) {
+            .header {
+                padding-top: 100px;
+            }
+
+            .header h1 {
+                font-size: 36px;
+            }
+
+            .header .subtitle {
+                font-size: 16px;
+            }
+
+            .profile-container {
+                padding: 40px 30px;
+            }
+
+            .profile-header {
+                flex-direction: column;
+                align-items: center;
+                text-align: center;
+            }
+
+            .profile-image {
+                width: 100%;
+                max-width: 280px;
+            }
+
+            .profile-name {
+                font-size: 28px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .header {
+                padding: 80px 0 30px;
+            }
+
+            .header h1 {
+                font-size: 28px;
+            }
+
+            .profile-container {
+                padding: 30px 20px;
+            }
+
+            .profile-name {
+                font-size: 24px;
+            }
+        }
+    </style>
+    <style>
+        /* Waitlist Form Styles */
+        .waitlist-form {
+            display: flex;
+            gap: 12px;
+            width: 100%;
+            max-width: 600px;
+            margin-top: 20px;
+        }
+
+        .waitlist-input {
+            flex: 1;
+            padding: 18px 24px;
+            border-radius: 12px;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            font-size: 18px;
+            outline: none;
+            transition: all 0.3s ease;
+        }
+
+        .waitlist-input:focus {
+            border-color: #E85600;
+            background: rgba(255, 255, 255, 0.15);
+        }
+
+        /* Toast Styles */
+        .toast {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: #333;
+            color: white;
+            padding: 16px 32px;
+            border-radius: 50px;
+            font-weight: 600;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            z-index: 10000;
+            transition: transform 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            text-align: center;
+        }
+
+        .toast.show {
+            transform: translateX(-50%) translateY(0);
+        }
+
+        @media (max-width: 768px) {
+            .waitlist-form {
+                flex-direction: column;
+                width: 100%;
+            }
+
+            .waitlist-input {
+                width: 100%;
+            }
+
+            .btn-mega {
+                width: 100% !important;
+            }
+        }
+    </style>
+
+    <!-- Structured Data - FAQ Schema -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      "mainEntity": [{
+        "@type": "Question",
+        "name": "How is this different from seeing a speech therapist?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Our program uses the same evidence-based techniques that speech therapists use, but with proprietary speech analysis technology and the convenience of practicing privately at home. You get professional-quality guidance without appointments or waiting lists."
+        }
+      }, {
+        "@type": "Question", 
+        "name": "Will this work for adults? I've had this problem for years.",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Absolutely. Adults can successfully learn correct R pronunciation at any age. Our structured approach breaks down the complex R sound into manageable steps, making it easier to master than trying to figure it out on your own."
+        }
+      }, {
+        "@type": "Question",
+        "name": "How much time does it take daily?",
+        "acceptedAnswer": {
+          "@type": "Answer", 
+          "text": "Just 15-20 minutes daily. The program is designed for busy adults. You can practice during your commute, lunch break, or whenever it's convenient."
+        }
+      }, {
+        "@type": "Question",
+        "name": "Can lisping be cured in adults?", 
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Yes! With consistent practice and proper guidance, 85-95% of adults with lisping can achieve significant improvement within 6-12 months. Our personalized program is tailored by proprietary algorithm to your specific R sound patterns."
+        }
+      }]
+    }
+    </script>
+
+    <!-- Structured Data - Organization Schema -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "Organization",  
+      "name": "The Rollr Academy",
+      "alternateName": "Rollr Academy",
+      "description": "Learn about Lisp Speech Clinic's mission to help adults overcome lisping with our evidence-based sibilant sound correction program. Meet our team and discover our story.",
+      "url": "https://topspeech.health/lispspeechclinic",
+      "logo": "https://topspeech.health/therollracademy/instagram-icon.jpg",
+      "telephone": "(254) 261-8966",
+      "address": {
+        "@type": "PostalAddress",
+				"streetAddress": "30685-B Hazelhurst Dr. #42038",
+				"addressLocality": "Houston",
+				"addressCountry": "US",
+				"addressRegion": "TX",
+				"postalCode": "77043"
+      },
+      "sameAs": [
+        "https://www.instagram.com/topspeechhealth/",
+        "https://facebook.com/profile.php?id=61580853167533",
+        "https://www.threads.com/@topspeechhealth",
+        "https://www.tiktok.com/@topspeechhealth.id",
+        "https://www.youtube.com/@TopSpeechHealth",
+        "https://www.snapchat.com/add/topspeechhealth",
+        "https://linkedin.com/company/topspeech"
+      ],
+      "contactPoint": {
+        "@type": "ContactPoint",
+        "contactType": "Customer Service",
+        "availableLanguage": "English"
+      }
+    }
+    </script>
+
+    <!-- BEGIN POSTHOG ANALYTICS CODE -->
+    <script>
+        !function (t, e) { var o, n, p, r; e.__SV || (window.posthog = e, e._i = [], e.init = function (i, s, a) { function g(t, e) { var o = e.split("."); 2 == o.length && (t = t[o[0]], e = o[1]), t[e] = function () { t.push([e].concat(Array.prototype.slice.call(arguments, 0))) } } (p = t.createElement("script")).type = "text/javascript", p.crossOrigin = "anonymous", p.async = !0, p.src = s.api_host.replace(".i.posthog.com", "-assets.i.posthog.com") + "/static/array.js", (r = t.getElementsByTagName("script")[0]).parentNode.insertBefore(p, r); var u = e; for (void 0 !== a ? u = e[a] = [] : a = "posthog", u.people = u.people || [], u.toString = function (t) { var e = "posthog"; return "posthog" !== a && (e += "." + a), t || (e += " (stub)"), e }, u.people.toString = function () { return u.toString(1) + ".people (stub)" }, o = "init capture register register_once register_for_session unregister unregister_for_session getFeatureFlag getFeatureFlagPayload isFeatureEnabled reloadFeatureFlags updateEarlyAccessFeatureEnrollment getEarlyAccessFeatures on onFeatureFlags onSessionId getSurveys getActiveMatchingSurveys renderSurvey canRenderSurvey getNextSurveyStep identify setPersonProperties group resetGroups setPersonPropertiesForFlags resetPersonPropertiesForFlags setGroupPropertiesForFlags resetGroupPropertiesForFlags reset get_distinct_id getGroups get_session_id get_session_replay_url alias set_config startSessionRecording stopSessionRecording sessionRecordingStarted captureException loadToolbar get_property getSessionProperty createPersonProfile opt_in_capturing opt_out_capturing has_opted_in_capturing has_opted_out_capturing clear_opt_in_out_capturing debug".split(" "), n = 0; n < o.length; n++)g(u, o[n]); e._i.push([i, s, a]) }, e.__SV = 1) }(document, window.posthog || []);
+
+        // Only initialize PostHog in production (not on localhost/127.0.0.1)
+        if (!window.location.host.includes('127.0.0.1') && !window.location.host.includes('localhost')) {
+            posthog.init('phc_WFJFjSjFujXoTr85nd8fyZ6BdKtdo27RTADMbvnJn2O', { api_host: 'https://us.i.posthog.com', defaults: '2025-11-30' })
+        }
+    </script>
+    <!-- END POSTHOG ANALYTICS CODE -->
+
+    <!-- Load PostHog Event Tracking -->
+    <script src="/lispspeechclinic/js/posthog-tracking.js?v=20261203a"></script>
+
+    <!-- Google OAuth 2.0 Script -->
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+
+    <script>
+        // Profile dropdown functionality
+        function toggleProfileDropdown() {
+            const dropdown = document.getElementById('profileDropdown');
+            dropdown.classList.toggle('show');
+        }
+
+        // Close dropdown when clicking outside
+        document.addEventListener('click', function (event) {
+            const profileDropdown = document.querySelector('.profile-dropdown');
+            const dropdown = document.getElementById('profileDropdown');
+
+            if (!profileDropdown.contains(event.target)) {
+                dropdown.classList.remove('show');
+            }
+        });
+
+        // Logout functionality
+        function logout() {
+            // Keep localStorage intact - don't clear user data
+            // But set logout state
+            localStorage.setItem('userLoggedOut', 'true');
+
+            // Close dropdown
+            document.getElementById('profileDropdown').classList.remove('show');
+
+            // Replace profile dropdown with login button
+            showLoginButton();
+        }
+
+        // Show login button instead of profile dropdown
+        function showLoginButton() {
+            // Hide profile dropdown
+            const profileDropdownLi = document.querySelector('.profile-dropdown');
+            profileDropdownLi.style.display = 'none';
+
+            // Show login button
+            const loginNavLi = document.querySelector('.login-nav');
+            if (loginNavLi) loginNavLi.style.display = 'flex';
+        }
+
+        // Show profile dropdown when logged in
+        function showProfileDropdown() {
+            // Clear logout state when showing profile dropdown
+            localStorage.removeItem('userLoggedOut');
+
+            // Hide login button
+            const loginNavLi = document.querySelector('.login-nav');
+            if (loginNavLi) loginNavLi.style.display = 'none';
+
+            // Show profile dropdown
+            const profileDropdownLi = document.querySelector('.profile-dropdown');
+            profileDropdownLi.style.display = 'flex';
+            profileDropdownLi.innerHTML = `
+                <div class="profile-circle" onclick="toggleProfileDropdown()">
+                    <span id="profileInitial">U</span>
+                </div>
+                <div class="dropdown-menu" id="profileDropdown">
+                    <a href="exercises.html">Exercises</a>
+                    <a href="#" onclick="logout(); return false;">Logout</a>
+                </div>
+            `;
+            updateProfileDisplay();
+        }
+
+        // Update profile display based on login state
+        function updateProfileDisplay() {
+            const userEmail = localStorage.getItem('userEmail');
+            const profileInitial = document.getElementById('profileInitial');
+
+            if (userEmail && profileInitial) {
+                // Show first letter of email
+                profileInitial.textContent = userEmail.charAt(0).toUpperCase();
+            } else if (profileInitial) {
+                // Show default user icon
+                profileInitial.textContent = 'U';
+            }
+        }
+
+        // Initialize profile display on page load
+        document.addEventListener('DOMContentLoaded', function () {
+            const userEmail = localStorage.getItem('userEmail');
+            const userLoggedOut = localStorage.getItem('userLoggedOut');
+
+            if (userEmail && userLoggedOut !== 'true') {
+                // User is logged in and hasn't logged out, show profile dropdown
+                showProfileDropdown();
+            } else {
+                // User is not logged in or has logged out, show login button
+                showLoginButton();
+            }
+        });
+    </script>
+
+    <link rel="stylesheet" href="/lispspeechclinic/css/nav.css?v=20261121b">
+</head>
+
+<body>
+    <!-- NAV_PLACEHOLDER -->
+
+
+
+
+
+
+
+
+    <!-- Header -->
+    <section class="header" id="headerSection">
+        <div class="container">
+            <h1>Advisory Board Member</h1>
+            <p class="subtitle">Meet our clinical experts developing evidence-based speech therapy protocols</p>
+        </div>
+    </section>
+
+    <!-- Profile Section -->
+    <section class="profile-section">
+        <div class="container">
+            <div class="profile-container">
+                <div class="profile-header">
+                    <div class="profile-image" style="background-image: url('/therollracademy/advisor-eva-cohen.jpg'); background-position: center 18%;"></div>
+                    <div class="profile-info">
+                        <h1 class="profile-name">Eva Cohen</h1>
+                        <div class="profile-credentials">M.A., CCC-SLP</div>
+                        <div class="profile-specialty">Speech-Language Pathology</div>
+                    </div>
+                </div>
+
+                <div class="profile-content">
+                    <h2 class="section-heading">About</h2>
+                    <p>Eva Cohen, M.A., CCC-SLP, is a licensed speech therapist with over 15 years of experience helping children and adults learn how to communicate to the best of their abilities.</p>
+
+                    <p>Eva&rsquo;s work focuses on providing the skills for targeting speech goals in a supportive, affirming, and engaging format, with a commitment to evidence-based practices and efficient progress.</p>
+
+                    <h2 class="section-heading">Clinical Expertise</h2>
+                    <ul class="expertise-list">
+                        <li>Over 15 years of experience with children and adults</li>
+                        <li>Targeting speech goals in a supportive, affirming and engaging format</li>
+                        <li>Evidence-based practice</li>
+                    </ul>
+
+                    <h2 class="section-heading">Education &amp; Credentials</h2>
+                    <p>Eva holds a Master of Arts degree and the Certificate of Clinical Competence in Speech-Language Pathology (CCC-SLP).</p>
+
+                    <h2 class="section-heading">Contributions to Lisp Speech Clinic</h2>
+                    <p>As a review partner and member of the Lisp Speech Clinic advisory board, Eva reviews users&rsquo; progress reports. Each review comes with a link to the user&rsquo;s recordings and our report on each target production. Eva listens, marks whether each observation is right or wrong, and adds notes of their own.</p>
+
+                    <a href="/lispspeechclinic/#advisory-board" class="back-link">← Back to Advisory Board</a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- FOOTER_PLACEHOLDER -->
+
+
+
+
+
+
+    <!-- Login Modal -->
+    <script src="/lispspeechclinic/js/login-modal.js?v=20260825"></script>
+    <script src="/lispspeechclinic/js/nav.js?v=20261211a"></script>
+    <!-- Start of HubSpot Embed Code -->
+    <script type="text/javascript" id="hs-script-loader" async defer src="//js-na2.hs-scripts.com/247241182.js"></script>
+    <!-- End of HubSpot Embed Code -->
+</body>
+</html>
