@@ -35,81 +35,115 @@
     <script src="/therollracademy/js/posthog-tracking.js?v=20260908"></script>
     <script src="/therollracademy/js/qrcode-generator.js?v=20261225"></script>
     <style>
-        /* Same look as the question screens in assessment.html (obw-*) */
+        /* Same look as the recording screen in assessment.html; Target | Recording is the app's playback control */
         * { box-sizing: border-box; }
         body { margin: 0; background: #fff; color: #111; font-family: 'Inter', sans-serif; }
-        .rdy { display: flex; min-height: 100vh; }
-        .rdy-left { flex: 1 1 50%; min-width: 0; padding: 104px 28px 22px; display: flex; justify-content: center; }
-        .rdy-card { width: 100%; max-width: 460px; display: flex; flex-direction: column; gap: 16px; }
-        .rdy-right { flex: 1 1 50%; position: relative; }
-        .rdy-right img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-        .rdy-logo { width: 110px; align-self: center; }
-        .rdy-head { padding-bottom: 14px; border-bottom: 1px solid rgba(0,0,0,.09); }
-        .rdy-head h1 { margin: 0 0 4px; font-size: 26px; line-height: 1.22; font-weight: 700; }
-        .rdy-head p, .rdy-note { margin: 0; font-size: 14px; line-height: 1.5; color: #4d4d4d; }
-        .rdy-list { display: flex; flex-direction: column; gap: 8px; }
-        .rdy-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 13px 14px; min-height: 52px; background: #f8f8f8; border: 2px solid rgba(0,0,0,.09); border-radius: 12px; }
-        .rdy-row.on { background: #FFF3E0; border-color: #FF9800; }
-        .rdy-row.code { background: #fff; border-style: dashed; border-color: #c9c9c9; }
-        .rdy-row b { display: block; font-size: 15px; font-weight: 500; line-height: 1.3; }
-        .rdy-row small { display: block; margin-top: 3px; font-size: 13px; line-height: 1.45; color: #4d4d4d; overflow-wrap: anywhere; }
-        .rdy-row svg { flex: none; }
-        .rdy-tag { flex: none; font-size: 13px; font-weight: 600; color: #8a4500; }
-        .rdy-code { font-size: 20px; font-weight: 700; letter-spacing: 2px; white-space: nowrap; }
-        .rdy-foot { margin-top: auto; display: flex; flex-direction: column; gap: 8px; }
-        .rdy-cta { min-height: 52px; padding: 14px 20px; border: 0; border-radius: 12px; background: #222; color: #fff; font: 600 15px 'Inter', sans-serif; cursor: pointer; text-align: center; text-decoration: none; display: block; width: 100%; }
-        .rdy-cta:hover { background: #111; }
-        .rdy-cta.second { background: #FF9800; color: #111; }
-        .rdy-link { min-height: 44px; border: 0; background: none; font: 500 14px 'Inter', sans-serif; color: #4d4d4d; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
-        .rdy-legal { display: flex; justify-content: center; gap: 20px; }
+        .rdy { min-height: 100vh; min-height: 100svh; padding: 131px 24px 24px; display: flex; flex-direction: column; align-items: center; }
+        .rdy-steps { display: none; }
+        .rdy-cards { width: 100%; display: flex; justify-content: center; align-items: stretch; gap: 32px; }
+        .rdy-card { flex: 0 1 480px; min-width: 0; padding: 32px; background: #0B0C0E; color: #fff; border: 1px solid #1d1e20; border-radius: 20px; display: flex; flex-direction: column; gap: 20px; }
+        /* On a computer the result and the QR code share one card, split by a hairline */
+        .rdy-cards.one { max-width: 960px; gap: 0; padding: 36px 0; background: #0B0C0E; border: 1px solid #1d1e20; border-radius: 20px; }
+        .rdy-cards.one .rdy-card { flex: 58 1 0; max-width: none; padding: 0 36px; background: none; border: 0; border-radius: 0; }
+        .rdy-cards.one .rdy-scan { flex: 42 1 0; border-left: 1px solid #2c2d30; }
+        .rdy-head { text-align: center; }
+        .rdy-label { font-size: 11px; font-weight: 700; letter-spacing: 1.5px; color: #22d3ee; }
+        .rdy-head h1 { margin: 10px 0 0; font-size: 22px; line-height: 1.25; font-weight: 700; }
+        .rdy-words { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 20px; }
+        .rdy-word { background: #1a1b1d; border: 1px solid #242527; border-radius: 24px; padding: 20px; display: flex; flex-direction: column; gap: 12px; }
+        .rdy-word-top { display: flex; align-items: center; gap: 10px; }
+        .rdy-word-top::before { content: ''; flex: none; width: 10px; height: 10px; border-radius: 50%; background: #F59E0B; }
+        .rdy-word.clear .rdy-word-top::before { background: #22d3ee; }
+        .rdy-word-top b { font-size: 22px; font-weight: 700; }
+        .rdy-word-top span { margin-left: auto; font-size: 13px; color: #b9bcc1; }
+        .rdy-word p { margin: 0; font-size: 15px; line-height: 1.45; color: #d5d8dc; overflow-wrap: anywhere; }
+        .rdy-play { display: flex; padding: 2px; border: 1.5px solid #22d3ee; border-radius: 24px; }
+        .rdy-play button { flex: 1; min-height: 42px; border: 0; border-radius: 22px; font: 600 14px 'Inter', sans-serif; display: inline-flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; background: transparent; color: #22d3ee; }
+        .rdy-play button.mine { background: #F59E0B; color: #000; }
+        .rdy-more { margin: 0; text-align: center; font-size: 13px; line-height: 1.5; color: #b9bcc1; text-wrap: balance; }
+        .rdy-cta { width: 100%; min-height: 52px; padding: 14px 20px; border: 0; border-radius: 26px; background: #22d3ee; color: #0F172A; font: 700 16px 'Inter', sans-serif; text-align: center; text-decoration: none; cursor: pointer; display: block; box-shadow: 0 0 24px rgba(34,211,238,.35); }
+        .rdy-cta.second { background: transparent; color: #22d3ee; border: 1.5px solid #22d3ee; box-shadow: none; }
+        .rdy-scan { align-items: center; justify-content: space-between; text-align: center; }
+        .rdy-scan h2 { margin: 0 0 8px; font-size: 26px; line-height: 1.25; font-weight: 700; }
+        .rdy-scan .rdy-more { font-size: 15px; }
+        .rdy-qr { background: #fff; border-radius: 18px; padding: 10px; line-height: 0; }
+        .rdy-qr canvas { width: 212px; height: 212px; image-rendering: pixelated; }
+        .rdy-stores { display: flex; gap: 12px; }
+        .rdy-stores img { height: 40px; display: block; }
+        .rdy-mail { width: 100%; max-width: 480px; margin-top: 16px; text-align: center; }
+        .rdy-link { min-height: 44px; border: 0; background: none; font: 500 13px 'Inter', sans-serif; color: #5b6470; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+        .rdy-mail form { text-align: left; padding-top: 10px; }
+        .rdy-mail label { display: block; margin-bottom: 8px; font-size: 14px; font-weight: 600; }
+        .rdy-field { display: flex; padding: 2px; border: 1.5px solid #22d3ee; border-radius: 24px; }
+        .rdy-field:focus-within { box-shadow: 0 0 0 3px rgba(34,211,238,.35); }
+        .rdy-mail input { flex: 1; min-width: 0; height: 42px; padding: 0 14px; border: 0; outline: 0; border-radius: 22px; background: none; font: 400 16px 'Inter', sans-serif; }
+        .rdy-mail form button { flex: none; width: 112px; height: 42px; border: 0; border-radius: 22px; background: #F59E0B; color: #000; font: 600 14px 'Inter', sans-serif; cursor: pointer; }
+        .rdy-msg { margin: 8px 0 0; font-size: 14px; line-height: 1.5; color: #1f2937; overflow-wrap: anywhere; }
+        .rdy-legal { margin-top: auto; padding-top: 16px; display: flex; justify-content: center; gap: 20px; }
         .rdy-legal a { font-size: 12px; color: #5b6470; text-decoration: none; }
-        .rdy-qr { display: flex; align-items: center; gap: 18px; padding: 14px; border: 2px solid #222; border-radius: 12px; }
-        .rdy-qr canvas { flex: none; width: 124px; height: 124px; image-rendering: pixelated; }
-        .rdy-qr h2 { margin: 0 0 6px; font-size: 18px; line-height: 1.3; }
-        .rdy-qr .rdy-code { display: block; margin-top: 8px; font-size: 22px; }
-        .rdy-mail { display: flex; gap: 8px; }
-        .rdy-mail input { flex: 1; min-width: 0; padding: 12px 14px; background: #f8f8f8; border: 2px solid rgba(0,0,0,.09); border-radius: 12px; font: 500 16px 'Inter', sans-serif; }
-        .rdy-mail input:focus { outline: none; border-color: #FF9800; }
-        .rdy-mail button { flex: none; width: auto; }
-        .rdy-msg { margin: 0; font-size: 14px; line-height: 1.5; text-align: center; color: #4d4d4d; }
-        a:focus-visible, button:focus-visible { outline: 3px solid #FF9800; outline-offset: 2px; }
+        a:focus-visible, button:focus-visible { outline: 3px solid #0e7490; outline-offset: 2px; }
+        .rdy-card a:focus-visible, .rdy-card button:focus-visible { outline-color: #fff; }
         [hidden] { display: none !important; }
-        @media (max-width: 1023px) { .rdy-right, .rdy-logo { display: none; } }
-        @media (max-width: 600px) { .rdy { min-height: 100svh; } .rdy-left { padding: 85px 18px 22px; } .rdy-head h1 { font-size: 22px; } }
+        @media (max-width: 860px) {
+            .rdy-cards { flex-direction: column; align-items: center; }
+            .rdy-card { flex: none; width: 100%; max-width: 480px; }
+            .rdy-cards.one { max-width: 480px; gap: 28px; padding: 28px 0; }
+            .rdy-cards.one .rdy-card { flex: none; padding: 0 20px; }
+            .rdy-cards.one .rdy-scan { border-left: 0; border-top: 1px solid #2c2d30; padding-top: 28px; gap: 20px; }
+        }
+        @media (max-width: 600px) {
+            .rdy { padding: 71px 15px 18px; }
+            .rdy-steps { width: 100%; height: 45px; margin-bottom: 18px; border: 1px solid #dfe1e5; border-radius: 14px; box-shadow: 0 8px 24px rgba(0,0,0,.06); display: flex; align-items: center; justify-content: center; gap: 20px; font-size: 13px; color: #1f2937; }
+            .rdy-steps span { display: inline-flex; align-items: center; gap: 6px; }
+            .rdy-steps i { width: 20px; height: 20px; border-radius: 50%; background: #22d3ee; color: #fff; font: 700 12px 'Inter', sans-serif; display: inline-flex; align-items: center; justify-content: center; }
+            .rdy-card { padding: 14px 16px 18px; gap: 12px; }
+            .rdy-label { font-size: 10px; }
+            .rdy-head h1 { margin-top: 6px; font-size: 17px; }
+            .rdy-words { gap: 12px; }
+            .rdy-word { padding: 14px 16px; gap: 8px; }
+            .rdy-word-top b { font-size: 20px; }
+            .rdy-word p { font-size: 14px; }
+            .rdy-mail { margin-top: 6px; }
+        }
     </style>
 </head>
 <body>
     <!-- NAV_PLACEHOLDER -->
     <main class="rdy">
-        <div class="rdy-left"><div class="rdy-card">
-            <img class="rdy-logo" src="/therollracademy/website-logo-thick-trans-compress.png" alt="The Rollr Academy">
+        <div class="rdy-steps" id="steps" hidden><span><i><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></i>Recorded</span><span><i>2</i>See your result</span></div>
 
-            <div id="stateMsg" class="rdy-head" role="status"><h1 id="msgTitle">Getting your result</h1><p id="msgText">This takes a few seconds.</p></div>
-            <button id="retryBtn" class="rdy-cta" type="button" hidden>Try again</button>
-            <a id="againBtn" class="rdy-cta" href="/therollracademy/assessment.html" hidden>Record again</a>
+        <div class="rdy-cards" id="state" role="status">
+            <div class="rdy-card">
+                <div class="rdy-head"><h1 id="msgTitle">Getting your result</h1></div>
+                <p class="rdy-more" id="msgText">This takes a few seconds.</p>
+                <button id="retryBtn" class="rdy-cta" type="button" hidden>Try again</button>
+                <a id="againBtn" class="rdy-cta" href="/therollracademy/assessment.html" hidden>Record the 8 words again</a>
+            </div>
+        </div>
 
-            <div id="ready" hidden style="display: contents">
-                <div class="rdy-head"><h1>Your result is ready</h1><p id="headText">Here is your hardest word. The rest is in the app.</p></div>
-                <div class="rdy-list">
-                    <div class="rdy-row on"><div><b id="wWord"></b><small id="wText"></small></div><span class="rdy-tag" id="wTag">Hardest word</span></div>
-                    <div class="rdy-row"><div><b id="wOthers"></b><small>What we heard in each one</small></div><svg aria-label="In the app" role="img" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6b6b6b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></div>
-                    <div class="rdy-row"><div><b>Your R score</b><small>Out of 100</small></div><svg aria-label="In the app" role="img" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6b6b6b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></div>
-                </div>
-
-                <div class="rdy-row code" id="codeRow" hidden><div><b>Your code</b><small id="codeText">Copied when you tap below</small></div><span class="rdy-code" data-code></span></div>
-                <div class="rdy-qr" id="qrRow" hidden><canvas id="qr" role="img" aria-label="QR code that opens your result on your phone"></canvas><div><h2>Scan to see your full result</h2><p class="rdy-note">Install the free app and sign in. If it asks for a code, enter this one.</p><span class="rdy-code" data-code></span></div></div>
-
-                <div class="rdy-foot">
-                    <button id="storeBtn" class="rdy-cta" type="button" hidden>See my full result in the app</button>
+        <div class="rdy-cards" id="ready" hidden>
+            <div class="rdy-card">
+                <div class="rdy-head"><div class="rdy-label">WHAT OUR AI HEARD</div><h1 id="title"></h1></div>
+                <div class="rdy-words" id="words"></div>
+                <div id="phone" hidden style="display: contents">
+                    <p class="rdy-more" data-more></p>
+                    <button id="storeBtn" class="rdy-cta" type="button">See my R score in the app</button>
                     <a id="openBtn" class="rdy-cta second" hidden>App installed? Open my result</a>
-                    <button id="mailToggle" class="rdy-link" type="button">Can’t install now? Email me my result</button>
-                    <form id="mailForm" class="rdy-mail" novalidate hidden><input id="mailInput" type="email" autocomplete="email" placeholder="you@example.com" aria-label="Email"><button class="rdy-cta" type="submit">Send</button></form>
-                    <p id="mailMsg" class="rdy-msg" role="status" hidden></p>
-                    <div class="rdy-legal"><a href="/therollracademy/privacy.html">Privacy Policy</a><a href="/therollracademy/terms.html">Terms of Service</a></div>
                 </div>
             </div>
-        </div></div>
-        <div class="rdy-right"><img src="/therollracademy/sign-in-page-image.jpg" alt=""></div>
+            <div class="rdy-card rdy-scan" id="scan" hidden>
+                <div><h2>Scan to see your R score</h2><p class="rdy-more" data-more></p></div>
+                <div class="rdy-qr"><canvas id="qr" role="img" aria-label="QR code to get the app on your phone"></canvas></div>
+                <div class="rdy-stores"><img src="/therollracademy/Download_on_the_App_Store_Badge_US-UK_RGB_blk_092917.svg" alt="On the App Store"><img src="/therollracademy/GetItOnGooglePlay_Badge_Web_color_English.svg" alt="On Google Play"></div>
+            </div>
+        </div>
+
+        <div class="rdy-mail" id="mail" hidden>
+            <button id="mailToggle" class="rdy-link" type="button">Can’t download now? Email me a link</button>
+            <form id="mailForm" novalidate hidden><label for="mailInput">Where should we send the link?</label><div class="rdy-field"><input id="mailInput" type="email" autocomplete="email" placeholder="Your email address"><button type="submit">Send</button></div></form>
+            <p id="mailMsg" class="rdy-msg" role="status" hidden></p>
+        </div>
+        <div class="rdy-legal"><a href="/therollracademy/privacy.html">Privacy Policy</a><a href="/therollracademy/terms.html">Terms of Service</a></div>
     </main>
 
     <script>
@@ -120,6 +154,8 @@
         // is the normal rhotacism page, which only tells the app the program.
         var APP_STORE = 'https://apps.apple.com/app/id6751569088?ppid=edfc2a77-9d52-4790-8b5d-7c204fa7d0d4';
         var PLAY = 'https://play.google.com/store/apps/details?id=com.rollr.academy&referrer=';
+        // Turn on once the app versions that open a web result (WebTest in both apps) are live in the stores.
+        var APP_OPENS_RESULT = false;
         var TOTAL_WORDS = 8;
 
         var $ = function (id) { return document.getElementById(id); };
@@ -139,8 +175,8 @@
                 .finally(function () { clearTimeout(timer); });
         }
         function message(title, text, button) {
-            $('ready').style.display = 'none';
-            $('stateMsg').hidden = false; $('msgTitle').textContent = title; $('msgText').textContent = text;
+            $('ready').hidden = $('steps').hidden = $('mail').hidden = true;
+            $('state').hidden = false; $('msgTitle').textContent = title; $('msgText').textContent = text;
             $('retryBtn').hidden = button !== 'retry'; $('againBtn').hidden = button !== 'again';
         }
 
@@ -149,86 +185,120 @@
             var t = new URLSearchParams(location.search).get('t');
             if (t) {
                 return post({ action: 'getWebTest', testId: t }).then(function (d) {
-                    if (d.code) return show(d);
+                    if (d.testId) return show(d);
                     if (d.status === 404) return message('This link has expired', 'Take the free test again. It takes about a minute.', 'again');
                     throw new Error('status ' + d.status);
-                }).catch(failed);
+                }).catch(function (e) {
+                    failed(e);
+                    message('We couldn’t load your result', 'Check your connection and try again.', 'retry');
+                });
             }
             var result = read('analysisResult');
             if (!result || !result.words || !result.words.length) {
                 track('web_assessment_results_view', { ok: false });
-                return message('We couldn’t hear that clearly', 'Find a quiet spot and record the words again.', 'again');
+                return message('We could not hear that recording', 'Try again somewhere quiet, close to the mic.', 'again');
             }
             var saved = read('webTest');
-            if (saved && saved.code) return show(saved);
-            var meta = read('webTestMeta') || {};
+            if (saved && saved.testId) return show(saved);
+            var local = { wordResults: {} }, meta = read('webTestMeta') || {};
+            result.words.forEach(function (w) { local.wordResults[String(w.word).toLowerCase()] = w; });
             return post({ action: 'saveWebTest', gri: result.gri, words: result.words, posthogId: meta.posthogId, sessionId: meta.sessionId, recordingsBucket: meta.bucket, recordingsFolder: meta.folder })
                 .then(function (d) {
-                    if (!d.code) throw new Error('status ' + d.status);
-                    var wordResults = {};
-                    result.words.forEach(function (w) { wordResults[String(w.word).toLowerCase()] = w; });
-                    d.wordResults = wordResults;
-                    try { localStorage.setItem('webTest', JSON.stringify(d)); } catch (e) {}
-                    show(d);
-                }).catch(failed);
+                    if (!d.testId) throw new Error('status ' + d.status);
+                    local.testId = d.testId;
+                    try { localStorage.setItem('webTest', JSON.stringify(local)); } catch (e) {}
+                }).catch(failed).then(function () { show(local); }); // not saved: the page still works, the app just can't fetch it
         }
-        function failed(err) {
-            track('web_test_save_failed', { error: String((err && err.message) || err).slice(0, 100) });
-            message('We couldn’t load your result', 'Check your connection. Your recording is not lost.', 'retry');
+        function failed(err) { track('web_test_save_failed', { error: String((err && err.message) || err).slice(0, 100) }); }
+
+        var CLEAR = 70; // same cut-off as "WNL" in assessment-results.html
+        var POSITION = { red: 'at the start', car: 'at the end', tree: 'after the T', around: 'in the middle', forest: 'in the middle', problem: 'after the P', girl: 'in the middle', world: 'in the middle' };
+        function count(text, letter) { return text.split(letter).length - 1; }
+        function line(w) {
+            var heard = String(w.heard || '').replace(/["“”*]/g, '').trim(), h = heard.toLowerCase(), clear = w.quality >= CLEAR;
+            var plain = /^[a-z' -]{1,16}$/.test(h) && !/inaudible|silen|unclear|unknown|nothing|none|n\/a/.test(h);
+            if (!plain) return clear ? 'The R was clear.' : 'The R was not clear.';
+            var what = clear ? 'The R was clear.'
+                : h === w.word || count(h, 'r') >= count(w.word, 'r') ? 'The R was not fully clear.'
+                : count(h, 'w') > count(w.word, 'w') ? 'The R sounded like a W.'
+                : count(h, 'l') > count(w.word, 'l') ? 'The R sounded like an L.' : 'The R dropped out.';
+            return 'We heard “' + heard + '”. ' + what;
+        }
+        var SPEAKER = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>';
+        var PLAYING = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h12v14H6z"/></svg>';
+        var PLAY_ICON = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>';
+        var audio = null, stopAudio = function () {};
+        function playButton(label, icon, src, word, kind) {
+            var b = document.createElement('button');
+            b.type = 'button'; b.innerHTML = icon + label; if (kind === 'recording') b.className = 'mine';
+            b.setAttribute('aria-label', kind === 'recording' ? 'Hear your recording of ' + word : 'Hear the target sound for ' + word);
+            b.addEventListener('click', function () {
+                var same = b.dataset.on; stopAudio(); if (same) return;
+                var a = audio = new Audio(src);
+                stopAudio = function () { a.pause(); delete b.dataset.on; b.innerHTML = icon + label; stopAudio = function () {}; };
+                b.dataset.on = '1'; b.innerHTML = PLAYING + label;
+                var done = function () { if (audio === a) stopAudio(); };
+                a.addEventListener('ended', done); a.addEventListener('error', done);
+                var p = a.play(); if (p) p.catch(done);
+                track('web_test_play', { word: word, sound: kind });
+            });
+            return b;
+        }
+        function wordCard(w, recordings) {
+            var el = document.createElement('div'), name = w.word.charAt(0).toUpperCase() + w.word.slice(1);
+            el.className = 'rdy-word' + (w.quality >= CLEAR ? ' clear' : '');
+            el.innerHTML = '<div class="rdy-word-top"><b></b><span></span></div><p></p><div class="rdy-play"></div>';
+            el.querySelector('b').textContent = name;
+            el.querySelector('span').textContent = 'R ' + (POSITION[w.word] || 'sound');
+            el.querySelector('p').textContent = line(w);
+            var row = el.querySelector('.rdy-play'), mine = recordings[w.word];
+            row.appendChild(playButton('Target', SPEAKER, '/therollracademy/target-audio/' + w.word + '-female.mpga', w.word, 'target'));
+            if (typeof mine === 'string' && mine) row.appendChild(playButton('Recording', PLAY_ICON, mine.indexOf('data:') === 0 ? mine : 'data:audio/webm;base64,' + mine, w.word, 'recording'));
+            return el;
         }
 
         function show(d) {
             test = d;
-            var words = Object.keys(d.wordResults).map(function (k) { return Object.assign({ word: k }, d.wordResults[k]); });
-            words.sort(function (a, b) { return (a.quality || 0) - (b.quality || 0); });
-            var w = words[0], name = w.word.charAt(0).toUpperCase() + w.word.slice(1);
-            var heard = String(w.heard || '').replace(/["“”*]/g, '').trim();
-            $('wWord').textContent = name;
-            if ((w.quality || 0) >= 80) {
-                $('wTag').textContent = 'Clear R'; $('headText').textContent = 'Here is one of your words. The rest is in the app.';
-                $('wText').textContent = 'Your R came through clearly here.';
-            } else if (heard && heard.toLowerCase() !== w.word.toLowerCase() && heard.length <= 24) {
-                $('wText').textContent = 'We heard “' + heard + '”.';
-            } else {
-                $('wText').textContent = 'We heard the word, but the R wasn’t clear.';
-            }
-            $('wOthers').textContent = 'Your other ' + (TOTAL_WORDS - 1) + ' words';
-            document.querySelectorAll('[data-code]').forEach(function (el) { el.textContent = d.code.slice(0, 3) + ' ' + d.code.slice(3); });
+            var words = Object.keys(d.wordResults).filter(function (k) { return POSITION[k]; }).map(function (k) { return Object.assign({}, d.wordResults[k], { word: k, quality: Number(d.wordResults[k].quality) || 0 }); });
+            if (!words.length) return message('We could not hear that recording', 'Try again somewhere quiet, close to the mic.', 'again');
+            words.sort(function (a, b) { return b.quality - a.quality; });
+            var best = words[0], hard = words[words.length - 1], pair = best.quality >= CLEAR && hard.quality < CLEAR;
+            var shown = pair ? [best, hard] : [best], recordings = (!/[?&]t=/.test(location.search) && read('wordRecordings')) || {};
+            $('title').textContent = pair ? 'One R that landed, one that slipped' : best.quality >= CLEAR ? 'Your strongest word today' : 'Your closest word today';
+            $('words').textContent = '';
+            shown.forEach(function (w) { $('words').appendChild(wordCard(w, recordings)); });
+            document.querySelectorAll('[data-more]').forEach(function (el) { el.textContent = 'Download the app for your other ' + (TOTAL_WORDS - shown.length) + ' words, a score for each, and your R score out of 100.'; });
 
-            if (ios || android) {
-                $('storeBtn').hidden = false; $('codeRow').hidden = false;
-                if (android) $('codeText').textContent = 'If the app asks for it';
+            var phone = ios || android;
+            $('phone').hidden = !phone; $('scan').hidden = phone; $('ready').classList.toggle('one', !phone); $('steps').hidden = false;
+            if (phone && d.testId) {
                 $('openBtn').href = 'rollr://open?program=rhotacism&src=web_test&test=' + encodeURIComponent(d.testId);
-                try { if (sessionStorage.getItem('storeOpened') === d.testId) $('openBtn').hidden = false; } catch (e) {}
-            } else {
-                $('qrRow').hidden = false;
-                drawQr(location.origin + '/therollracademy/assessment-ready.html?t=' + d.testId);
+                try { $('openBtn').hidden = !(APP_OPENS_RESULT && sessionStorage.getItem('storeOpened') === d.testId); } catch (e) {}
             }
-            $('stateMsg').hidden = true; $('retryBtn').hidden = true; $('againBtn').hidden = true;
-            $('ready').hidden = false; $('ready').style.display = 'contents';
-            track('web_assessment_results_view', { ok: true, device: ios ? 'ios' : (android ? 'android' : 'desktop'), reopened: /[?&]t=/.test(location.search) });
+            // With a saved test the code opens this result on the phone; otherwise it goes straight to the store.
+            if (!phone) drawQr(d.testId ? location.origin + '/therollracademy/assessment-ready.html?t=' + d.testId : 'https://topspeech.health/app?src=web_test');
+            $('mail').hidden = !d.testId;
+            $('state').hidden = true; $('ready').hidden = false;
+            track('web_assessment_results_view', { ok: true, saved: !!d.testId, layout: pair ? 'pair' : best.quality >= CLEAR ? 'strongest' : 'closest', device: ios ? 'ios' : (android ? 'android' : 'desktop'), reopened: /[?&]t=/.test(location.search) });
         }
         function drawQr(url) {
             var qr = qrcode(0, 'M'); qr.addData(url); qr.make();
-            var n = qr.getModuleCount(), q = 3, s = 6, c = $('qr'), x = c.getContext('2d');
+            var n = qr.getModuleCount(), q = 2, s = 8, c = $('qr'), x = c.getContext('2d');
             c.width = c.height = (n + 2 * q) * s;
             x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.fillStyle = '#000';
             for (var r = 0; r < n; r++) for (var k = 0; k < n; k++) if (qr.isDark(r, k)) x.fillRect((k + q) * s, (r + q) * s, s, s);
         }
-        function copyCode() {
-            try { if (navigator.clipboard) return navigator.clipboard.writeText(test.code).then(function () { return true; }, function () { return false; }); } catch (e) {}
-            return Promise.resolve(false);
-        }
 
         $('storeBtn').addEventListener('click', function () {
-            var url = ios ? APP_STORE : PLAY + encodeURIComponent('utm_source=topspeech_web&utm_medium=web_test&program=rhotacism&src=web_test&test=' + test.testId);
-            try { sessionStorage.setItem('storeOpened', test.testId); } catch (e) {}
-            $('openBtn').hidden = false;
+            stopAudio();
+            var url = ios ? APP_STORE : PLAY + encodeURIComponent('utm_source=topspeech_web&utm_medium=web_test&program=rhotacism&src=web_test' + (test.testId ? '&test=' + test.testId : ''));
+            if (test.testId) {
+                try { sessionStorage.setItem('storeOpened', test.testId); } catch (e) {}
+                $('openBtn').hidden = !APP_OPENS_RESULT;
+            }
             track(ios ? 'app_store_click' : 'play_store_click', { store: ios ? 'app_store' : 'google_play', section: 'web_test_ready' });
             if (window.gtag) gtag('event', ios ? 'app_store_click' : 'play_store_click', { event_category: 'conversion', event_label: 'web_test_ready' });
-            // The copy must start inside the tap. Never let it hold up the store for long.
-            var gone = false, go = function () { if (!gone) { gone = true; location.href = url; } };
-            if (ios) { copyCode().then(function (ok) { track('web_test_code_copied', { ok: ok }); go(); }); setTimeout(go, 400); } else go();
+            location.href = url;
         });
         $('openBtn').addEventListener('click', function () { track('web_test_open_app_click'); });
         $('retryBtn').addEventListener('click', load);
@@ -242,9 +312,9 @@
             post({ action: 'emailWebTest', testId: test.testId, email: email }).then(function (d) {
                 if (d.status === 429) { msg.textContent = 'We already sent it. Check your inbox and spam folder.'; return; }
                 if (!d.ok) throw new Error('status ' + d.status);
-                $('mailForm').hidden = true; msg.textContent = 'Sent to ' + email + '.';
+                $('mailForm').hidden = true; msg.textContent = 'Sent to ' + email + '. Open it on your phone when you’re ready.';
                 track('web_test_emailed');
-            }).catch(function () { btn.disabled = false; msg.textContent = 'That didn’t send. Try again.'; });
+            }).catch(function () { btn.disabled = false; msg.textContent = 'That did not send. Check the address and try again.'; });
         });
         load();
     })();

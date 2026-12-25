@@ -124,17 +124,15 @@ module.exports = function createWebTests({ admin, sendMail, now = () => Date.now
       return true;
     });
     if (!allowed) return [429, { error: 'Already sent' }];
-    const code = `${doc.id.slice(0, 3)} ${doc.id.slice(3)}`;
     const link = `https://topspeech.health/therollracademy/assessment-ready.html?t=${doc.data().testId}`;
     await sendMail({
       to, subject: 'Your R sound result',
-      text: `Your R sound result is ready.\n\nOpen it on your phone: ${link}\n\nYour code for the app: ${code}\n\nThe link and code work for ${TTL_DAYS} days. If you did not ask for this, you can ignore this email.`,
+      text: `Your R sound result is ready.\n\nOpen it on your phone: ${link}\n\nThe link works for ${TTL_DAYS} days. If you did not ask for this, you can ignore this email.`,
       html: `<div style="font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;max-width:560px;margin:0 auto;padding:24px;color:#111">
-<h2 style="margin:0 0 16px">Your R sound result is ready</h2>
-<p>Open it on your phone to see the full result in the free app.</p>
-<p style="margin:24px 0"><a href="${escapeHtml(link)}" style="background:#222;color:#fff;text-decoration:none;padding:14px 22px;border-radius:12px;display:inline-block;font-weight:600">See my result</a></p>
-<p>Your code for the app: <strong style="font-size:20px;letter-spacing:2px">${code}</strong></p>
-<p style="color:#666;font-size:13px">The link and code work for ${TTL_DAYS} days. If you did not ask for this, you can ignore this email.</p></div>`
+<h2 style="margin:0 0 16px">Your R result is ready</h2>
+<p>Open this on your phone to see it and download the app.</p>
+<p style="margin:24px 0"><a href="${escapeHtml(link)}" style="background:#0B0C0E;color:#fff;text-decoration:none;padding:15px 28px;border-radius:26px;display:inline-block;font-weight:600">See my result</a></p>
+<p style="color:#666;font-size:13px">The link works for ${TTL_DAYS} days. If you did not ask for this, you can ignore this email.</p></div>`
     });
     return [200, { ok: true }];
   }
