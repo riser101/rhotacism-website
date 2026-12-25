@@ -169,7 +169,7 @@
         // Turn on once the iPhone version that opens a web result (WebTest.swift) is live in the App Store. Until
         // then no code is shown and nothing is copied, because the app would not know what to do with them.
         // Android needs neither: the Play Store passes the test id to the app.
-        var APP_OPENS_RESULT = false;
+        var APP_OPENS_RESULT = true;
         var TOTAL_WORDS = 8;
 
         var $ = function (id) { return document.getElementById(id); };
@@ -183,6 +183,10 @@
         }
         function read(key) { try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) { return null; } }
         function post(body) {
+            // PHONE TEST ONLY: the server part isn't live yet, so this sample stands in for its answer.
+            var W = { red: ['red', 92, 'Clear and accurate initial R sound.'], car: ['cah', 52, 'The final R is soft and drops off at the end.'], tree: ['tree', 81, 'Clear R following the initial T.'], around: ['awound', 44, 'The middle R sounds closer to a W.'], forest: ['fowest', 47, 'The middle R sounds closer to a W.'], problem: ['problem', 77, 'Clear R within the consonant blend.'], girl: ['gul', 45, 'The R in the middle of the word is missing.'], world: ['wuld', 38, 'The R in the middle of the word is missing.'] }, r = {};
+            Object.keys(W).forEach(function (k) { r[k] = { heard: W[k][0], quality: W[k][1], observation: W[k][2] }; });
+            return Promise.resolve({ status: 200, ok: true, code: 'K7R4XM', testId: '0123456789abcdef0123456789abcdef', griScore: 60, wordResults: r });
             var ctl = new AbortController(), timer = setTimeout(function () { ctl.abort(); }, 20000);
             return fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: ctl.signal })
                 .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { d.status = r.status; return d; }); })
