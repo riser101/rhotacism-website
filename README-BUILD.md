@@ -283,7 +283,11 @@ code in the nav download modal encodes it. Firebase Dynamic Links was shut down
 - Everything else (desktop, iPadOS-as-Mac) falls through to a `rewrite` →
   `therollracademy/get-app.html`: a no-index page with both badges plus a
   client-side UA fallback redirect.
-- QR image: `therollracademy/qr-app-download.png`. Images are served
+- **QR scans are tracked:** the nav QR encodes `/app?src=qr`. With a `src` parameter the
+  `vercel.json` redirects are skipped (`missing`), so `get-app.html` logs `app_qr_scan`
+  (`program`, `src`, `platform`, `dest`) in PostHog, then opens the store. If PostHog is
+  slow or blocked, the store still opens after 1.5s. Plain `/app` (older QR prints) is unchanged.
+- QR image: `therollracademy/qr-app-download-src.png` (`qr-app-download.png` is the old, untracked one). Images are served
   `immutable` for a year, so **use a new filename** if the QR ever changes.
   Regenerate with OpenCV:
   ```python
