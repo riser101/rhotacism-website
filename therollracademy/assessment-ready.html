@@ -213,16 +213,10 @@
 
         var CLEAR = 70; // same cut-off as "WNL" in assessment-results.html
         var POSITION = { red: 'at the start', car: 'at the end', tree: 'after the T', around: 'in the middle', forest: 'in the middle', problem: 'after the P', girl: 'in the middle', world: 'in the middle' };
-        function count(text, letter) { return text.split(letter).length - 1; }
+        // Heard text and description both come from the analysis backend, unchanged (as in assessment-results.html).
         function line(w) {
-            var heard = String(w.heard || '').replace(/["“”*]/g, '').trim(), h = heard.toLowerCase(), clear = w.quality >= CLEAR;
-            var plain = /^[a-z' -]{1,16}$/.test(h) && !/inaudible|silen|unclear|unknown|nothing|none|n\/a/.test(h);
-            if (!plain) return clear ? 'The R was clear.' : 'The R was not clear.';
-            var what = clear ? 'The R was clear.'
-                : h === w.word || count(h, 'r') >= count(w.word, 'r') ? 'The R was not fully clear.'
-                : count(h, 'w') > count(w.word, 'w') ? 'The R sounded like a W.'
-                : count(h, 'l') > count(w.word, 'l') ? 'The R sounded like an L.' : 'The R dropped out.';
-            return 'We heard “' + heard + '”. ' + what;
+            var clean = function (t) { return String(t || '').replace(/["“”*]/g, '').trim(); }, heard = clean(w.heard), note = clean(w.observation);
+            return [heard && !/inaudible|silence|n\/a/i.test(heard) ? 'We heard “' + heard + '”.' : '', note].filter(Boolean).join(' ');
         }
         var SPEAKER = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>';
         var PLAYING = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h12v14H6z"/></svg>';
