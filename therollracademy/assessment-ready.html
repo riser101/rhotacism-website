@@ -13,6 +13,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/therollracademy/css/nav.css?v=20261212w">
+    <link rel="stylesheet" href="/therollracademy/css/login-modal.css?v=20260908">
     <!-- Google Analytics -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-584ZMQTPSE"></script>
     <script>
@@ -47,8 +48,7 @@
         .rdy-cards.one .rdy-card { flex: 58 1 0; max-width: none; padding: 0 36px; background: none; border: 0; border-radius: 0; }
         .rdy-cards.one .rdy-scan { flex: 42 1 0; border-left: 1px solid #2c2d30; }
         .rdy-head { text-align: center; }
-        .rdy-label { font-size: 11px; font-weight: 700; letter-spacing: 1.5px; color: #22d3ee; }
-        .rdy-head h1 { margin: 10px 0 0; font-size: 22px; line-height: 1.25; font-weight: 700; }
+        .rdy-head h1 { margin: 0; font-size: 26px; line-height: 1.25; font-weight: 700; }
         .rdy-words { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 20px; }
         .rdy-word { background: #1a1b1d; border: 1px solid #242527; border-radius: 24px; padding: 20px; display: flex; flex-direction: column; gap: 12px; }
         .rdy-word-top { display: flex; align-items: center; gap: 10px; }
@@ -62,12 +62,23 @@
         .rdy-play button.mine { background: #F59E0B; color: #000; }
         .rdy-more { margin: 0; text-align: center; font-size: 13px; line-height: 1.5; color: #b9bcc1; text-wrap: balance; }
         .rdy-cta { width: 100%; min-height: 52px; padding: 14px 20px; border: 0; border-radius: 26px; background: #22d3ee; color: #0F172A; font: 700 16px 'Inter', sans-serif; text-align: center; text-decoration: none; cursor: pointer; display: block; box-shadow: 0 0 24px rgba(34,211,238,.35); }
-        .rdy-cta.second { background: transparent; color: #22d3ee; border: 1.5px solid #22d3ee; box-shadow: none; }
+        .rdy-cta.second { background: transparent; color: #fff; border: 1px solid #4a4e55; font-weight: 600; box-shadow: none; }
+        /* The code: for iPhones, when the app can't tell whose result it is (App Store links are the same for everyone) */
+        .rdy-code { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-weight: 700; letter-spacing: .14em; margin-right: -.14em; color: #fff; white-space: nowrap; }
+        .rdy-small { margin: 0; text-align: center; font-size: 13px; line-height: 1.5; color: #9aa0a6; }
+        .rdy-small .rdy-code { font-weight: 500; letter-spacing: .1em; color: #b9bcc1; }
+        .rdy-back { background: #14181a; border: 1.5px solid #22d3ee; border-radius: 24px; padding: 16px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+        .rdy-back p { margin: 0; font-size: 15px; font-weight: 600; color: #22d3ee; }
+        .rdy-back .rdy-code { font-size: 34px; line-height: 1.2; }
+        .rdy-back .rdy-cta { min-height: 48px; padding: 12px 20px; border-radius: 24px; font-size: 15px; box-shadow: none; }
+        .rdy-pccode { align-self: stretch; border-top: 1px solid #2c2d30; padding-top: 20px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+        .rdy-pccode p { margin: 0; font-size: 15px; line-height: 1.5; color: #b9bcc1; }
+        .rdy-pccode .rdy-code { font-size: 28px; line-height: 1.2; }
         .rdy-scan { align-items: center; justify-content: space-between; text-align: center; }
         .rdy-scan h2 { margin: 0 0 8px; font-size: 26px; line-height: 1.25; font-weight: 700; }
         .rdy-scan .rdy-more { font-size: 15px; }
         .rdy-qr { background: #fff; border-radius: 18px; padding: 10px; line-height: 0; }
-        .rdy-qr canvas { width: 212px; height: 212px; image-rendering: pixelated; }
+        .rdy-qr canvas { width: 180px; height: 180px; image-rendering: pixelated; }
         .rdy-stores { display: flex; gap: 12px; }
         .rdy-stores img { height: 40px; display: block; }
         .rdy-mail { width: 100%; max-width: 480px; margin-top: 16px; text-align: center; }
@@ -97,8 +108,7 @@
             .rdy-steps span { display: inline-flex; align-items: center; gap: 6px; }
             .rdy-steps i { width: 20px; height: 20px; border-radius: 50%; background: #22d3ee; color: #fff; font: 700 12px 'Inter', sans-serif; display: inline-flex; align-items: center; justify-content: center; }
             .rdy-card { padding: 14px 16px 18px; gap: 12px; }
-            .rdy-label { font-size: 10px; }
-            .rdy-head h1 { margin-top: 6px; font-size: 17px; }
+            .rdy-head h1 { font-size: 17px; }
             .rdy-words { gap: 12px; }
             .rdy-word { padding: 14px 16px; gap: 8px; }
             .rdy-word-top b { font-size: 20px; }
@@ -123,18 +133,20 @@
 
         <div class="rdy-cards" id="ready" hidden>
             <div class="rdy-card">
-                <div class="rdy-head"><div class="rdy-label">WHAT OUR AI HEARD</div><h1 id="title"></h1></div>
+                <div class="rdy-head"><h1>R-Sound Assessment Report</h1></div>
+                <div class="rdy-back" id="codeBack" hidden><p>Enter this code in the app</p><span class="rdy-code" data-code></span><button id="copyBtn" class="rdy-cta" type="button">Copy code</button></div>
                 <div class="rdy-words" id="words"></div>
                 <div id="phone" hidden style="display: contents">
                     <p class="rdy-more" data-more></p>
                     <button id="storeBtn" class="rdy-cta" type="button">See my R score in the app</button>
-                    <a id="openBtn" class="rdy-cta second" hidden>App installed? Open my result</a>
+                    <p class="rdy-small" id="codeSmall" hidden>Your code: <span class="rdy-code" data-code></span></p>
                 </div>
             </div>
             <div class="rdy-card rdy-scan" id="scan" hidden>
                 <div><h2>Scan to see your R score</h2><p class="rdy-more" data-more></p></div>
                 <div class="rdy-qr"><canvas id="qr" role="img" aria-label="QR code to get the app on your phone"></canvas></div>
                 <div class="rdy-stores"><img src="/therollracademy/Download_on_the_App_Store_Badge_US-UK_RGB_blk_092917.svg" alt="On the App Store"><img src="/therollracademy/GetItOnGooglePlay_Badge_Web_color_English.svg" alt="On Google Play"></div>
+                <div class="rdy-pccode" id="codeScan" hidden><p>On iPhone? Enter this code in the app.</p><span class="rdy-code" data-code></span></div>
             </div>
         </div>
 
@@ -154,7 +166,9 @@
         // is the normal rhotacism page, which only tells the app the program.
         var APP_STORE = 'https://apps.apple.com/app/id6751569088?ppid=edfc2a77-9d52-4790-8b5d-7c204fa7d0d4';
         var PLAY = 'https://play.google.com/store/apps/details?id=com.rollr.academy&referrer=';
-        // Turn on once the app versions that open a web result (WebTest in both apps) are live in the stores.
+        // Turn on once the iPhone version that opens a web result (WebTest.swift) is live in the App Store. Until
+        // then no code is shown and nothing is copied, because the app would not know what to do with them.
+        // Android needs neither: the Play Store passes the test id to the app.
         var APP_OPENS_RESULT = false;
         var TOTAL_WORDS = 8;
 
@@ -205,7 +219,7 @@
             return post({ action: 'saveWebTest', gri: result.gri, words: result.words, posthogId: meta.posthogId, sessionId: meta.sessionId, recordingsBucket: meta.bucket, recordingsFolder: meta.folder })
                 .then(function (d) {
                     if (!d.testId) throw new Error('status ' + d.status);
-                    local.testId = d.testId;
+                    local.testId = d.testId; local.code = d.code;
                     try { localStorage.setItem('webTest', JSON.stringify(local)); } catch (e) {}
                 }).catch(failed).then(function () { show(local); }); // not saved: the page still works, the app just can't fetch it
         }
@@ -274,22 +288,37 @@
             words.sort(function (a, b) { return b.quality - a.quality; });
             var best = words[0], hard = words[words.length - 1], pair = best.quality >= CLEAR && hard.quality < CLEAR;
             var shown = pair ? [best, hard] : [best], recordings = (!/[?&]t=/.test(location.search) && read('wordRecordings')) || {};
-            $('title').textContent = pair ? 'One R that landed, one that slipped' : best.quality >= CLEAR ? 'Your strongest word today' : 'Your closest word today';
             $('words').textContent = '';
             shown.forEach(function (w) { $('words').appendChild(wordCard(w, recordings)); });
             document.querySelectorAll('[data-more]').forEach(function (el) { el.textContent = 'Download the app for your other ' + (TOTAL_WORDS - shown.length) + ' words, a score for each, and your R score out of 100.'; });
 
             var phone = ios || android;
             $('phone').hidden = !phone; $('scan').hidden = phone; $('ready').classList.toggle('one', !phone); $('steps').hidden = false;
-            if (phone && d.testId) {
-                $('openBtn').href = 'rollr://open?program=rhotacism&src=web_test&test=' + encodeURIComponent(d.testId);
-                try { $('openBtn').hidden = !(APP_OPENS_RESULT && sessionStorage.getItem('storeOpened') === d.testId); } catch (e) {}
-            }
-            // With a saved test the code opens this result on the phone; otherwise it goes straight to the store.
+            showCode();
+            // With a saved test the QR code opens this result on the phone; otherwise it goes straight to the store.
             if (!phone) drawQr(d.testId ? location.origin + '/therollracademy/assessment-ready.html?t=' + d.testId : 'https://topspeech.health/app?src=web_test');
             $('mail').hidden = !d.testId;
-            $('state').hidden = true; $('ready').hidden = false;
+            $('state').hidden = true; $('ready').hidden = false; returned();
             track('web_assessment_results_view', { ok: true, saved: !!d.testId, layout: pair ? 'pair' : best.quality >= CLEAR ? 'strongest' : 'closest', device: ios ? 'ios' : (android ? 'android' : 'desktop'), reopened: /[?&]t=/.test(location.search) });
+        }
+        function wentToStore() { try { return localStorage.getItem('webTestStore') === test.testId; } catch (e) { return false; } }
+        // Small under the button at first. Once they come back from the App Store the app is asking for it, so it leads.
+        function showCode() {
+            var on = APP_OPENS_RESULT && !android && !!test.code, back = on && ios && wentToStore();
+            document.querySelectorAll('[data-code]').forEach(function (el) { el.textContent = on ? test.code.slice(0, 3) + ' ' + test.code.slice(3) : ''; });
+            $('codeScan').hidden = !on; $('codeSmall').hidden = !on || back; $('codeBack').hidden = !back;
+            $('storeBtn').classList.toggle('second', back);
+            return back;
+        }
+        // Puts this person's result link on the clipboard, where the app finds it on first open. Written with an HTML
+        // copy too: a lone link that also has HTML is how the app recognises it before iOS asks "Allow Paste".
+        function copyLink() {
+            var link = 'https://topspeech.health/app/open?program=rhotacism&src=web_test&test=' + test.testId;
+            var ok = function () { track('web_test_link_copied', { ok: true }); }, no = function (e) { track('web_test_link_copied', { ok: false, error: String((e && e.name) || e).slice(0, 60) }); };
+            try {
+                var blob = function (t, type) { return new Blob([t], { type: type }); };
+                return navigator.clipboard.write([new ClipboardItem({ 'text/plain': blob(link, 'text/plain'), 'text/html': blob('<a href="' + link.replace(/&/g, '&amp;') + '">' + link.replace(/&/g, '&amp;') + '</a>', 'text/html') })]).then(ok, no);
+            } catch (e) { no(e); return Promise.resolve(); }
         }
         function drawQr(url) {
             var qr = qrcode(0, 'M'); qr.addData(url); qr.make();
@@ -302,15 +331,22 @@
         $('storeBtn').addEventListener('click', function () {
             stopAudio();
             var url = ios ? APP_STORE : PLAY + encodeURIComponent('utm_source=topspeech_web&utm_medium=web_test&program=rhotacism&src=web_test' + (test.testId ? '&test=' + test.testId : ''));
-            if (test.testId) {
-                try { sessionStorage.setItem('storeOpened', test.testId); } catch (e) {}
-                $('openBtn').hidden = !APP_OPENS_RESULT;
-            }
+            if (test.testId) try { localStorage.setItem('webTestStore', test.testId); } catch (e) {}
             track(ios ? 'app_store_click' : 'play_store_click', { store: ios ? 'app_store' : 'google_play', section: 'web_test_ready' });
             if (window.gtag) gtag('event', ios ? 'app_store_click' : 'play_store_click', { event_category: 'conversion', event_label: 'web_test_ready' });
-            location.href = url;
+            var go = function () { if (go) { go = null; location.href = url; } };
+            if (!(ios && APP_OPENS_RESULT && test.testId)) return go();
+            copyLink().then(function () { if (go) go(); }); setTimeout(function () { if (go) go(); }, 600); // the store opens even if copying hangs
         });
-        $('openBtn').addEventListener('click', function () { track('web_test_open_app_click'); });
+        $('copyBtn').addEventListener('click', function () {
+            var b = this, say = function (t) { b.textContent = t; setTimeout(function () { b.textContent = 'Copy code'; }, 2000); };
+            try { navigator.clipboard.writeText(test.code).then(function () { say('Copied'); track('web_test_code_copied'); }, function () { say('Type it in the app'); }); } catch (e) { say('Type it in the app'); }
+        });
+        var backSeen = false, returned = function () {
+            if (document.visibilityState !== 'visible' || !test || $('ready').hidden || !showCode() || backSeen) return;
+            backSeen = true; window.scrollTo(0, 0); track('web_test_code_shown');
+        };
+        document.addEventListener('visibilitychange', returned); window.addEventListener('pageshow', returned);
         $('retryBtn').addEventListener('click', load);
         $('mailToggle').addEventListener('click', function () { this.hidden = true; $('mailForm').hidden = false; $('mailInput').focus(); });
         $('mailForm').addEventListener('submit', function (e) {
