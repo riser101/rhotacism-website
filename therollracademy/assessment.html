@@ -1857,7 +1857,7 @@
             </div>
 
             <!-- Step 1: Instant Recording (The Hook) -->
-            <div class="assessment-step" id="step1" style="background:transparent;box-shadow:none;padding:0;">
+            <div class="assessment-step active" id="step1" style="background:transparent;box-shadow:none;padding:0;">
                 <div id="recordingHost">
                 <div class="rec-layout">
                     <aside class="rec-aside">
@@ -1928,7 +1928,7 @@
             </div>
 
             <!-- Step 2: Login (PWA-style) -->
-            <div class="assessment-step ob-step-wrap active" id="step2">
+            <div class="assessment-step ob-step-wrap" id="step2">
               <div class="ob-split">
                 <div class="ob-panel-left">
                 <div class="ob-card">
@@ -2105,10 +2105,13 @@
         // =============================================
         // STATE
         // =============================================
-        // Flow order (DOM step ids): login → recording → survey → analyzing
-        const STEP_ORDER = [2, 1, 3, 4];
+        // Flow order (DOM step ids): recording → analyzing → assessment-ready.html, which hands the
+        // result to the app. No sign-in and no survey on the web: the app asks both.
+        // Set WEB_SIGNIN to true to get the old login → recording → survey → analyzing flow back.
+        const WEB_SIGNIN = false;
+        const STEP_ORDER = WEB_SIGNIN ? [2, 1, 3, 4] : [1, 4];
         let orderIdx = 0;
-        let currentStepNum = STEP_ORDER[orderIdx]; // 2 = login shows first
+        let currentStepNum = STEP_ORDER[orderIdx];
         let step4SubmitPromise = null;
         const TOTAL_STEPS = 4;
         const FINAL_SCREEN_STEP = 4;
@@ -2921,7 +2924,7 @@
         // =============================================
         async function startProcessing() {
             // Submit final data to Google Sheets (non-blocking)
-            submitFinalAssessment();
+            if (WEB_SIGNIN) submitFinalAssessment();
 
             // PWA loader transitions pending→done with a check icon swap
             const CHECK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
@@ -2952,13 +2955,20 @@
             for (let i = 1; i <= 4; i++) markDone('loading' + i);
 
             // Full test finished → flip the HubSpot lead to completed.
-            try { window.hubspotLeadBeacon && window.hubspotLeadBeacon('completed'); } catch (e) {}
+            if (WEB_SIGNIN) { try { window.hubspotLeadBeacon && window.hubspotLeadBeacon('completed'); } catch (e) {} }
             // Funnel end (sendBeacon: the redirect below would otherwise drop it)
             let asmtRes = null;
             try { asmtRes = JSON.parse(localStorage.getItem('analysisResult') || 'null'); } catch (e) {}
             asmtTrack('web_assessment_completed', { gri: asmtRes ? asmtRes.gri : null, analysis_ok: !!(asmtRes && asmtRes.words && asmtRes.words.length) }, { transport: 'sendBeacon', send_instantly: true });
             // Redirect to results
-            setTimeout(() => { window.location.href = 'assessment-results.html'; }, 10);
+            if (!WEB_SIGNIN) {
+                // assessment-ready.html saves the result (and can retry), so only pass on where the takes are.
+                try {
+                    localStorage.setItem('webTestMeta', JSON.stringify(window.__recordingsMeta || {}));
+                    localStorage.removeItem('webTest');
+                } catch (e) {}
+            }
+            setTimeout(() => { window.location.href = WEB_SIGNIN ? 'assessment-results.html' : 'assessment-ready.html'; }, 10);
         }
 
         // =============================================
@@ -3073,6 +3083,7 @@
 
             // Hash route: #login jumps straight to login step
             function maybeJumpToLogin() {
+                if (!WEB_SIGNIN) return;
                 if (location.hash === '#login' || location.hash === '#/login') {
                     document.getElementById('step' + currentStepNum).classList.remove('active');
                     orderIdx = 0;
@@ -3081,6 +3092,9 @@
                     updateProgress();
                 }
             }
+            document.querySelectorAll('.assessment-step.active').forEach(function (el) { el.classList.remove('active'); });
+            document.getElementById('step' + currentStepNum).classList.add('active');
+            updateProgress();
             maybeJumpToLogin();
             window.addEventListener('hashchange', maybeJumpToLogin);
             asmtTrackStep(); // first step shown on load (signin, or #login)
@@ -3489,7 +3503,7 @@
 
             // Handle return from email link
             (async () => {
-                if (!window.obFirebaseIsEmailLink || !window.obFirebaseIsEmailLink(window.location.href)) return;
+                if (!WEB_SIGNIN || !window.obFirebaseIsEmailLink || !window.obFirebaseIsEmailLink(window.location.href)) return;
 
                 const advanceToStep2 = () => {
                     if (currentStepNum !== 2) {

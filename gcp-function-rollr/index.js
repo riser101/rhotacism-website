@@ -26,6 +26,10 @@ const functions = require('@google-cloud/functions-framework');
     auth: { user: SMTP_USER, pass: SMTP_PASS },
   });
 
+  const webTests = require('./web-tests')({
+    admin, sendMail: (m) => transporter.sendMail({ from: SMTP_FROM, ...m })
+  });
+
   // ── HubSpot lead sync (rhotacism) ─────────────────────────────────
   // Mirrors gcp-function-lisp: a sign-in IS a lead. Firestore
   // `hubspot-leads/{email}` is the cross-product dedupe marker shared with the
@@ -363,6 +367,12 @@ const functions = require('@google-cloud/functions-framework');
         console.error('signin email error:', err);
         return res.status(500).json({ error: err.message });
       }
+    }
+
+    // Branch: web test without sign-in (save / get / claim in the app / email). See web-tests.js.
+    if (req.body && webTests.handles(req.body.action)) {
+      const [status, out] = await webTests.run(req.body);
+      return res.status(status).json(out);
     }
 
     // Branch: persist the scored rhotacism WEB test into the app's users table
