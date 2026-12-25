@@ -105,14 +105,14 @@
 </nav>
 
 <!-- App download QR modal (desktop only; iOS opens the App Store and Android opens Google Play directly).
-     The QR encodes https://topspeech.health/app, which routes by device — see vercel.json + get-app.html. -->
+     The QR encodes https://topspeech.health/app?src=qr: get-app.html logs app_qr_scan, then routes by device. -->
 <div class="qr-modal-overlay" id="qrModalOverlay" aria-hidden="true" hidden>
     <button class="qr-modal-back" onclick="closeQrModal()" aria-label="Back">←</button>
     <div class="qr-modal-content">
         <h2 class="qr-modal-title">Scan the QR code with your phone to download instantly.</h2>
         <p class="qr-modal-sub">Personalized exercises. Track your progress. See results in as little as 2 weeks.</p>
         <div class="qr-modal-card">
-            <img src="/therollracademy/qr-app-download.png" alt="QR code to download The Rollr Academy app for iOS or Android" class="qr-modal-img">
+            <img src="/therollracademy/qr-app-download-src.png" alt="QR code to download The Rollr Academy app for iOS or Android" class="qr-modal-img">
         </div>
         <div class="qr-modal-stores">
             <a href="https://apps.apple.com/app/id6751569088?ppid=edfc2a77-9d52-4790-8b5d-7c204fa7d0d4" target="_blank" rel="noopener" data-store="apple" onclick="if (window.gtag) gtag('event', 'app_store_click', { event_category: 'conversion', event_label: 'qr_modal' });">

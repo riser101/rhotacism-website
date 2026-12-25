@@ -4,9 +4,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Download The Rollr Academy App</title>
-    <!-- Fallback landing for https://topspeech.health/app (the QR-code link). Android and iPhone
-         are redirected server-side in vercel.json before reaching this page; the script below
-         covers iPadOS (reports as a Mac) and non-Vercel hosts. -->
+    <!-- Landing for https://topspeech.health/app.
+         /app?src=... (the QR code): every phone lands here; the PostHog block below logs app_qr_scan,
+         then opens the right store.
+         /app without src (older QR prints): phones are redirected server-side in vercel.json; the script
+         below only covers iPadOS (reports as a Mac) and non-Vercel hosts. -->
     <meta name="robots" content="noindex, nofollow">
     <meta name="description" content="Download The Rollr Academy app for iPhone or Android.">
     <link rel="icon" type="image/png" href="/favicon.png">
@@ -16,8 +18,26 @@
             var ua = navigator.userAgent || '';
             var android = /Android/i.test(ua) && !/Windows Phone/i.test(ua);
             var ios = /iPad|iPhone|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
-            if (android) location.replace('https://play.google.com/store/apps/details?id=com.rollr.academy&referrer=utm_source%3Dtopspeech%26utm_medium%3Dqr');
-            else if (ios) location.replace('https://apps.apple.com/app/id6751569088?ppid=edfc2a77-9d52-4790-8b5d-7c204fa7d0d4');
+            var store = android ? 'https://play.google.com/store/apps/details?id=com.rollr.academy&referrer=utm_source%3Dtopspeech%26utm_medium%3Dqr'
+                : (ios ? 'https://apps.apple.com/app/id6751569088?ppid=edfc2a77-9d52-4790-8b5d-7c204fa7d0d4' : null);
+            var src = new URLSearchParams(location.search).get('src');
+            if (!src) { if (store) location.replace(store); return; }
+
+            var left = false;
+            function go() { if (left || !store) return; left = true; location.replace(store); }
+            // Called once PostHog has loaded: log the scan, give the beacon a beat, then open the store.
+            window.logQrScan = function (ph) {
+                if (left) return;
+                ph.capture('app_qr_scan', {
+                    program: 'rhotacism',
+                    src: src,
+                    platform: ios ? 'ios' : (android ? 'android' : 'other'),
+                    dest: ios ? 'app_store' : (android ? 'play_store' : 'get_app_page')
+                }, { transport: 'sendBeacon', send_instantly: true });
+                setTimeout(go, 150);
+            };
+            // PostHog blocked or slow: open the store anyway.
+            setTimeout(go, 1500);
         })();
     </script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -39,7 +59,7 @@
 
         // Only initialize PostHog in production (not on localhost/127.0.0.1)
         if (!window.location.host.includes('127.0.0.1') && !window.location.host.includes('localhost')) {
-            posthog.init('phc_WFJFjSjFujXoTr85nd8fyZ6BdKtdo27RTADMbvnJn2O', { api_host: 'https://us.i.posthog.com', defaults: '2025-11-30' })
+            posthog.init('phc_WFJFjSjFujXoTr85nd8fyZ6BdKtdo27RTADMbvnJn2O', { api_host: 'https://us.i.posthog.com', defaults: '2025-11-30', loaded: function (ph) { if (window.logQrScan) window.logQrScan(ph); } })
         }
     </script>
     <!-- END POSTHOG ANALYTICS CODE -->

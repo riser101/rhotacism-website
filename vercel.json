@@ -6,13 +6,15 @@
       "source": "/app",
       "destination": "https://play.google.com/store/apps/details?id=com.rollr.academy&referrer=utm_source%3Dtopspeech%26utm_medium%3Dqr",
       "permanent": false,
-      "has": [{"type": "header", "key": "user-agent", "value": ".*Android.*"}]
+      "has": [{"type": "header", "key": "user-agent", "value": ".*Android.*"}],
+      "missing": [{"type": "query", "key": "src"}]
     },
     {
       "source": "/app",
       "destination": "https://apps.apple.com/app/id6751569088?ppid=edfc2a77-9d52-4790-8b5d-7c204fa7d0d4",
       "permanent": false,
-      "has": [{"type": "header", "key": "user-agent", "value": ".*(iPhone|iPad|iPod).*"}]
+      "has": [{"type": "header", "key": "user-agent", "value": ".*(iPhone|iPad|iPod).*"}],
+      "missing": [{"type": "query", "key": "src"}]
     },
     {
       "source": "/:path*",
