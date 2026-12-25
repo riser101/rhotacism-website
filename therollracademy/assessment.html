@@ -2105,11 +2105,15 @@
         // =============================================
         // STATE
         // =============================================
-        // Flow order (DOM step ids): recording → analyzing → assessment-ready.html, which hands the
-        // result to the app. No sign-in and no survey on the web: the app asks both.
+        // THE SWITCH. false: recording → survey → analyzing → the full report (assessment-results.html).
+        // true, once iPhone 1.37 and Android 1.28 are live in the stores: recording → analyzing →
+        // assessment-ready.html, which hands the result to the app; the app asks the survey.
+        // Turn on together with APP_OPENS_RESULT in assessment-ready.html.
+        const APPS_LIVE = false;
         // Set WEB_SIGNIN to true to get the old login → recording → survey → analyzing flow back.
         const WEB_SIGNIN = false;
-        const STEP_ORDER = WEB_SIGNIN ? [2, 1, 3, 4] : [1, 4];
+        const WEB_REPORT = WEB_SIGNIN || !APPS_LIVE;
+        const STEP_ORDER = WEB_SIGNIN ? [2, 1, 3, 4] : WEB_REPORT ? [1, 3, 4] : [1, 4];
         let orderIdx = 0;
         let currentStepNum = STEP_ORDER[orderIdx];
         let step4SubmitPromise = null;
@@ -2171,7 +2175,7 @@
         // =============================================
         function updateProgress() {
             // Login (orderIdx 0) has no visible number; recording/survey/analyzing → 1..3 of 4
-            const visible = orderIdx === 0 ? 1 : orderIdx;
+            const visible = !WEB_SIGNIN && WEB_REPORT ? orderIdx + 1 : orderIdx === 0 ? 1 : orderIdx;
             const denom = 4;
             document.getElementById('progressFill').style.width = ((visible / denom) * 100) + '%';
             document.getElementById('currentStep').textContent = visible;
@@ -2924,7 +2928,7 @@
         // =============================================
         async function startProcessing() {
             // Submit final data to Google Sheets (non-blocking)
-            if (WEB_SIGNIN) submitFinalAssessment();
+            if (WEB_REPORT) submitFinalAssessment();
 
             // PWA loader transitions pending→done with a check icon swap
             const CHECK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
@@ -2961,14 +2965,14 @@
             try { asmtRes = JSON.parse(localStorage.getItem('analysisResult') || 'null'); } catch (e) {}
             asmtTrack('web_assessment_completed', { gri: asmtRes ? asmtRes.gri : null, analysis_ok: !!(asmtRes && asmtRes.words && asmtRes.words.length) }, { transport: 'sendBeacon', send_instantly: true });
             // Redirect to results
-            if (!WEB_SIGNIN) {
+            if (!WEB_REPORT) {
                 // assessment-ready.html saves the result (and can retry), so only pass on where the takes are.
                 try {
                     localStorage.setItem('webTestMeta', JSON.stringify(window.__recordingsMeta || {}));
                     localStorage.removeItem('webTest');
                 } catch (e) {}
             }
-            setTimeout(() => { window.location.href = WEB_SIGNIN ? 'assessment-results.html' : 'assessment-ready.html'; }, 10);
+            setTimeout(() => { window.location.href = WEB_REPORT ? 'assessment-results.html' : 'assessment-ready.html'; }, 10);
         }
 
         // =============================================
@@ -3227,7 +3231,8 @@
                 const cta = document.getElementById('obwCta');
                 if (!back || !prog || !title || !sub || !content || !cta) return;
 
-                back.hidden = false; // always allow back (outer prevStep on inner step 1)
+                // Every word is already recorded, so going back from the first question would be a dead end.
+                back.style.visibility = wizState.step === 1 ? 'hidden' : '';
                 prog.innerHTML = wizProgressHTML();
                 title.textContent = meta.title;
                 sub.textContent = meta.sub;
@@ -3308,7 +3313,7 @@
                 const cc = (wizState.cc || '+1').trim();
                 const fullPhone = phone ? `${cc} ${phone}` : '';
                 asmtTrack('web_assessment_survey_complete', { trouble: wizState.trouble || '', age: wizState.age || '', source: foundOn || '', has_phone: !!phone });
-                registerEmail(email);
+                if (email) registerEmail(email); // no sign-in: there is no email to register
                 // Mirror original per-step FormEasy submissions (comfort/age, then found_on/phone).
                 submitToFormEasy('assessment_step3', {
                     trouble_words_response: wizState.trouble || '',

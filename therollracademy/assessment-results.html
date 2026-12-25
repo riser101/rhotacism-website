@@ -950,6 +950,7 @@
         const userName = new URLSearchParams(window.location.search).get('name')
             || localStorage.getItem('assessmentUserName') || '—';
         document.getElementById('userName').textContent = userName;
+        if (userName === '—') document.getElementById('userName').parentElement.style.display = 'none'; // no sign-in, no name
 
         // Set assessment date
         document.getElementById('assessmentDate').textContent =
