@@ -228,6 +228,15 @@
         var PLAYING = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h12v14H6z"/></svg>';
         var PLAY_ICON = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>';
         var audio = null, stopAudio = function () {};
+        // Recordings are stored as bare base64. iPhones record MP4, other browsers WebM, and iOS refuses to play
+        // audio whose label is wrong, so read the type from the bytes. A blob also plays more reliably there than a data: URL.
+        function recordingUrl(stored) {
+            var raw = atob(stored.slice(stored.indexOf(',') + 1)), bytes = new Uint8Array(raw.length);
+            for (var i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+            var type = raw.slice(4, 8) === 'ftyp' ? 'audio/mp4' : raw.slice(0, 4) === 'OggS' ? 'audio/ogg' : raw.slice(0, 4) === 'RIFF' ? 'audio/wav'
+                : raw.slice(0, 3) === 'ID3' || bytes[0] === 0xFF ? 'audio/mpeg' : 'audio/webm';
+            return URL.createObjectURL(new Blob([bytes], { type: type }));
+        }
         function playButton(label, icon, src, word, kind) {
             var b = document.createElement('button');
             b.type = 'button'; b.innerHTML = icon + label; if (kind === 'recording') b.className = 'mine';
@@ -237,23 +246,30 @@
                 var a = audio = new Audio(src);
                 stopAudio = function () { a.pause(); delete b.dataset.on; b.innerHTML = icon + label; stopAudio = function () {}; };
                 b.dataset.on = '1'; b.innerHTML = PLAYING + label;
-                var done = function () { if (audio === a) stopAudio(); };
-                a.addEventListener('ended', done); a.addEventListener('error', done);
-                var p = a.play(); if (p) p.catch(done);
-                track('web_test_play', { word: word, sound: kind });
+                var started = false, over = false, done = function () { if (audio === a) stopAudio(); };
+                // Never fail silently: say so on the page and in PostHog.
+                var fail = function (err) {
+                    if (over || (err && err.name === 'AbortError')) return; // AbortError: they tapped another sound
+                    over = true; done();
+                    b.closest('.rdy-word').querySelector('.rdy-sound').hidden = false;
+                    track('web_test_play_failed', { word: word, sound: kind, error: String((err && err.name) || (a.error && 'media ' + a.error.code) || 'unknown') });
+                };
+                a.addEventListener('playing', function () { if (started) return; started = true; b.closest('.rdy-word').querySelector('.rdy-sound').hidden = true; track('web_test_play', { word: word, sound: kind }); });
+                a.addEventListener('ended', done); a.addEventListener('error', function () { fail(); });
+                var p = a.play(); if (p) p.catch(fail);
             });
             return b;
         }
         function wordCard(w, recordings) {
             var el = document.createElement('div'), name = w.word.charAt(0).toUpperCase() + w.word.slice(1);
             el.className = 'rdy-word' + (w.quality >= CLEAR ? ' clear' : '');
-            el.innerHTML = '<div class="rdy-word-top"><b></b><span></span></div><p></p><div class="rdy-play"></div>';
+            el.innerHTML = '<div class="rdy-word-top"><b></b><span></span></div><p></p><div class="rdy-play"></div><p class="rdy-sound" role="status" hidden>This sound did not play. Check your volume and tap again.</p>';
             el.querySelector('b').textContent = name;
             el.querySelector('span').textContent = 'R ' + (POSITION[w.word] || 'sound');
             el.querySelector('p').textContent = line(w);
             var row = el.querySelector('.rdy-play'), mine = recordings[w.word];
             row.appendChild(playButton('Target', SPEAKER, '/therollracademy/target-audio/' + w.word + '-female.mpga', w.word, 'target'));
-            if (typeof mine === 'string' && mine) row.appendChild(playButton('Recording', PLAY_ICON, mine.indexOf('data:') === 0 ? mine : 'data:audio/webm;base64,' + mine, w.word, 'recording'));
+            try { if (typeof mine === 'string' && mine) row.appendChild(playButton('Recording', PLAY_ICON, recordingUrl(mine), w.word, 'recording')); } catch (e) {}
             return el;
         }
 

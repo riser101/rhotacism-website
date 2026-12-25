@@ -1187,6 +1187,15 @@
         var playIcon = '<svg viewBox="0 0 24 24" fill="currentColor"><polygon points="7,3 21,12 7,21"/></svg>';
         var stopIcon = '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="4" width="14" height="16"/></svg>';
 
+        // Recordings are stored as bare base64. iPhones record MP4, other browsers WebM, and iOS refuses to play
+        // audio whose label is wrong, so read the type from the bytes. A blob also plays more reliably there than a data: URL.
+        function recordingUrl(stored) {
+            var raw = atob(stored.slice(stored.indexOf(',') + 1)), bytes = new Uint8Array(raw.length);
+            for (var i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+            var type = raw.slice(4, 8) === 'ftyp' ? 'audio/mp4' : raw.slice(0, 4) === 'OggS' ? 'audio/ogg' : raw.slice(0, 4) === 'RIFF' ? 'audio/wav'
+                : raw.slice(0, 3) === 'ID3' || bytes[0] === 0xFF ? 'audio/mpeg' : 'audio/webm';
+            return URL.createObjectURL(new Blob([bytes], { type: type }));
+        }
         function createPlayButton(src, label) {
             var btn = document.createElement('button');
             btn.className = 'cell-play-btn ' + (label === 'Target' ? 'btn-target' : 'btn-yours');
@@ -1257,9 +1266,7 @@
                 var heardText = heardCell.textContent.trim();
                 heardCell.innerHTML = '<div>' + heardText + '</div>';
                 if (userRecordings[matchedWord]) {
-                    var b64 = userRecordings[matchedWord];
-                    var src = b64.startsWith('data:') ? b64 : 'data:audio/webm;base64,' + b64;
-                    heardCell.appendChild(createPlayButton(src, 'Yours'));
+                    try { heardCell.appendChild(createPlayButton(recordingUrl(userRecordings[matchedWord]), 'Yours')); } catch (e) {}
                 }
 
                 // Bucket the quality score into Severe / Moderate / WNL
