@@ -1669,22 +1669,20 @@
         .mobile-get-started:not(.user-login-nav) {
             display: none !important;
         }
-        /* Mobile reorder: HOW IT WORKS → Recording Session → NOTE */
-        @media (max-width: 880px) {
-            .rec-layout {
-                display: flex;
-                flex-direction: column;
-                gap: 16px;
-            }
-            .rec-aside {
-                display: contents;
-            }
-            .rec-aside .aside-box:nth-child(1) { order: 1; }
-            .recording-section-wrap { order: 2; }
-            .rec-aside .aside-box:nth-child(2) { order: 3; }
+        /* Order at every width: HOW IT WORKS → Recording Session → NOTE */
+        .rec-layout {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
         }
+        .rec-aside {
+            display: contents;
+        }
+        .rec-aside .aside-box:nth-child(1) { order: 1; }
+        .recording-section-wrap { order: 2; }
+        .rec-aside .aside-box:nth-child(2) { order: 3; }
         /* Tablet / large mobile: vertically center content */
-        @media (min-width: 601px) {
+        @media (min-width: 601px) and (max-width: 1099px) {
             .assessment-page {
                 min-height: 100vh;
                 display: flex;
@@ -1697,30 +1695,19 @@
                 width: 100%;
             }
         }
-        @media (min-width: 881px) {
-            /* The two boxes sit in a bar down the left edge, like a dashboard; the card is centred in the rest */
-            .assessment-page:has(#step1.active) { --nav: 67px; padding: var(--nav) 0 0; display: block; min-height: 100vh; }
-            .assessment-container:has(#step1.active) { max-width: none; padding: 0; }
+        @media (min-width: 769px) {
+            /* One centred column: the two steps in a line, the card, then the note. Same order as on phones */
+            .assessment-page:has(#step1.active) { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 99px 24px 32px; }
+            .assessment-container:has(#step1.active) { width: 100%; }
             #step1.assessment-step { margin: 0; }
-            .rec-layout {
-                max-width: none;
-                min-height: calc(100vh - var(--nav));
-                display: grid;
-                grid-template-columns: 320px minmax(0, 1fr);
-            }
-            .rec-aside {
-                gap: 28px;
-                margin: 0;
-                padding: 40px 24px;
-                background: #F8FAFC;
-                border-right: 1px solid rgba(15,23,42,0.10);
-            }
-            .rec-aside .aside-box { padding: 24px 20px 20px; box-shadow: none; }
-            .rec-aside .aside-legend { background: linear-gradient(#F8FAFC 50%, #fff 50%); }
-            .rec-aside .aside-row:nth-child(2) { margin-top: 0; }
-            .rec-aside .aside-row span { text-wrap: pretty; }
-            .recording-section-wrap { display: flex; align-items: center; justify-content: center; padding: 32px; }
-            .recording-section { width: 100%; max-width: 480px; }
+            .rec-layout { max-width: 520px; gap: 20px; }
+            .rec-aside .aside-box { background: none; border: 0; box-shadow: none; padding: 0; }
+            .rec-aside .aside-legend { display: none; }
+            .rec-aside .aside-row { margin: 0; }
+            .rec-aside .aside-box:nth-child(1) { display: flex; justify-content: center; gap: 32px; }
+            .rec-aside .aside-box:nth-child(1) .aside-row { align-items: center; gap: 10px; font-size: 15px; font-weight: 500; }
+            .rec-aside .aside-box:nth-child(2) .aside-row { justify-content: center; text-align: center; color: #64748b; }
+            .rec-aside .aside-box:nth-child(2) span { max-width: 456px; text-wrap: balance; }
             /* Card: one 32px margin all round, 24px between its parts */
             .clinical-header { padding: 32px 32px 0; }
             .clinical-title { margin-top: 8px; }
@@ -1731,8 +1718,15 @@
             .record-btn-area { padding: 0 0 32px; }
             .record-label { margin-top: 16px; }
         }
-        @media (min-width: 881px) and (max-width: 1024px) {
-            .assessment-page:has(#step1.active) { --nav: 51px; }
+        /* Short laptop windows: tighter, so the note stays on screen */
+        @media (min-width: 769px) and (max-height: 740px) {
+            .assessment-page:has(#step1.active) { padding-top: 83px; padding-bottom: 16px; }
+            .rec-layout { gap: 14px; }
+            .clinical-header { padding-top: 20px; }
+            .clinical-header .rec-badge.visible { top: 20px; }
+            .recording-panel { gap: 14px; padding-top: 14px; }
+            .record-btn-area { padding-bottom: 18px; }
+            .record-label { margin-top: 10px; }
         }
         /* Mobile: compact so HOW IT WORKS + card + NOTE fit one viewport */
         @media (max-width: 768px) {
