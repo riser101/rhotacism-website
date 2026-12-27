@@ -144,7 +144,8 @@
 <body>
     <!-- NAV_PLACEHOLDER -->
     <main class="rdy">
-        <div class="rdy-steps" id="steps" hidden><span><i><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></i>Recorded</span><span><i>2</i>See your result</span></div>
+        <!-- Icons: Meteor Icons external-link, Bootstrap Icons shield-fill-check (MIT), at-icons:checkmark (MIT) -->
+        <div class="rdy-steps" id="steps" hidden><span><i><svg aria-hidden="true" width="12" height="12" viewBox="0 0 16 16"><path fill="currentColor" d="M13.293 3.293a1 1 0 1 1 1.414 1.414l-8 8a1 1 0 0 1-1.414 0l-4-4a1 1 0 1 1 1.414-1.414L6 10.586z"/></svg></i>Recorded</span><span><i>2</i>See your result</span></div>
 
         <div class="rdy-cards" id="state" role="status">
             <div class="rdy-card">
@@ -161,14 +162,14 @@
                 <div class="rdy-report">
                     <div class="rdy-dial" role="img" id="dial"><svg aria-hidden="true" viewBox="0 0 200 120" fill="none" stroke-width="14" stroke-linecap="round"><path d="M20.30 89.03 A80 80 0 0 1 54.11 30.47"/><path d="M66.19 23.50 A80 80 0 0 1 133.81 23.50"/><path d="M145.89 30.47 A80 80 0 0 1 179.70 89.03"/></svg><div aria-hidden="true"><span>GRI</span><b id="severity"></b></div></div>
                     <div class="rdy-scale" aria-hidden="true"><i>0</i>Global Rhoticity Index<i>100</i></div>
-                    <button type="button" class="rdy-conf" id="conf" aria-expanded="false" aria-controls="confInfo"><span><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24"><path d="M12 1 3 5v6c0 5.500 3.800 10.700 9 12 5.200-1.300 9-6.500 9-12V5z" fill="#22d3ee"/><path d="m7.500 12 3 3 6-6.500" fill="none" stroke="#0B0C0E" stroke-width="2.600"/></svg><span id="confText" style="all: unset"></span></span></button>
+                    <button type="button" class="rdy-conf" id="conf" aria-expanded="false" aria-controls="confInfo"><span><svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16"><path fill="currentColor" fill-rule="evenodd" d="M8 0c-.69 0-1.843.265-2.928.56c-1.11.3-2.229.655-2.887.87a1.54 1.54 0 0 0-1.044 1.262c-.596 4.477.787 7.795 2.465 9.99a11.8 11.8 0 0 0 2.517 2.453c.386.273.744.482 1.048.625c.28.132.581.24.829.24s.548-.108.829-.24a7 7 0 0 0 1.048-.625a11.8 11.8 0 0 0 2.517-2.453c1.678-2.195 3.061-5.513 2.465-9.99a1.54 1.54 0 0 0-1.044-1.263a63 63 0 0 0-2.887-.87C9.843.266 8.69 0 8 0m2.146 5.146a.5.5 0 0 1 .708.708l-3 3a.5.5 0 0 1-.708 0l-1.5-1.5a.5.5 0 1 1 .708-.708L7.5 7.793z"/></svg><span id="confText" style="all: unset"></span></span></button>
                     <p class="rdy-confinfo" id="confInfo" hidden>How many of your 8 words we could hear. Background noise, speaking softly or being far from the mic lowers it.</p>
                 </div>
                 <div class="rdy-back" id="codeBack" hidden><p>Enter this code in the app</p><span class="rdy-code" data-code></span><button id="copyBtn" class="rdy-cta" type="button">Copy code</button></div>
                 <div class="rdy-words" id="words"></div>
                 <div id="phone" hidden style="display: contents">
                     <p class="rdy-more" id="morePhone"></p>
-                    <div class="rdy-bar"><button id="storeBtn" class="rdy-cta" type="button"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10.500l5 5 5-5M5 20h14"/></svg>See my weakest R</button></div>
+                    <div class="rdy-bar"><button id="storeBtn" class="rdy-cta" type="button"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4" d="M15 3h6v6m0-6L10 14m8-1v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>See my weakest R</button></div>
                     <p class="rdy-small" id="codeSmall" hidden>Your code: <span class="rdy-code" data-code></span></p>
                 </div>
             </div>
