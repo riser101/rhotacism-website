@@ -80,6 +80,11 @@
         .rdy-more { margin: 0; text-align: center; font-size: 13px; line-height: 1.5; color: #b9bcc1; text-wrap: balance; }
         .rdy-cta { width: 100%; max-width: 260px; margin: 0 auto; min-height: 48px; padding: 12px 24px; border: 0; border-radius: 24px; background: #22d3ee; color: #0F172A; font: 700 16px 'Inter', sans-serif; text-align: center; text-decoration: none; cursor: pointer; display: block; }
         .rdy-cta.second { background: transparent; color: #fff; border: 1px solid #4a4e55; font-weight: 600; box-shadow: none; }
+        /* On phones the button floats at the bottom of the screen from the start and settles into its place at the end of the
+           report. Once they are back from the store the code leads, so it stays put. */
+        .rdy-bar { position: sticky; bottom: 0; z-index: 5; margin: -12px -16px -6px; padding: 28px 16px 16px; background: linear-gradient(transparent, #0B0C0E 28px); pointer-events: none; }
+        .rdy-bar .rdy-cta { pointer-events: auto; display: flex; align-items: center; justify-content: center; gap: 8px; }
+        .rdy-bar:has(.second) { position: static; }
         /* The code: for iPhones, when the app can't tell whose result it is (App Store links are the same for everyone) */
         .rdy-code { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-weight: 700; letter-spacing: .14em; margin-right: -.14em; color: #fff; white-space: nowrap; }
         .rdy-small { margin: 0; text-align: center; font-size: 13px; line-height: 1.5; color: #9aa0a6; }
@@ -161,7 +166,7 @@
                 <div class="rdy-words" id="words"></div>
                 <div id="phone" hidden style="display: contents">
                     <p class="rdy-more" id="morePhone"></p>
-                    <button id="storeBtn" class="rdy-cta" type="button">See my full report</button>
+                    <div class="rdy-bar"><button id="storeBtn" class="rdy-cta" type="button"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10.500l5 5 5-5M5 20h14"/></svg>See my weakest R</button></div>
                     <p class="rdy-small" id="codeSmall" hidden>Your code: <span class="rdy-code" data-code></span></p>
                 </div>
             </div>
