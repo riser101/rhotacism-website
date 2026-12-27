@@ -117,6 +117,8 @@
         a:focus-visible, button:focus-visible { outline: 3px solid #0e7490; outline-offset: 2px; }
         .rdy-card a:focus-visible, .rdy-card button:focus-visible { outline-color: #fff; }
         [hidden] { display: none !important; }
+        /* No "Get Started" here, as on the recording page: they have just done the test */
+        .login-nav > .login-nav-button:not(.user-login-button), .mobile-get-started:not(.user-login-nav) { display: none !important; }
         @media (max-width: 860px) {
             .rdy-cards { flex-direction: column; align-items: center; }
             .rdy-card { flex: none; width: 100%; max-width: 480px; }
