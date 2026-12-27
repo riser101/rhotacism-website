@@ -2429,6 +2429,7 @@
                 stop.style.display = 'block';
                 btn.classList.add('recording');
                 badge.classList.add('visible');
+                label.textContent = 'SAY THE WORD'; // not "tap to stop": it stops by itself, and a tap here throws the take away
                 
                 if (live) {
                     live.classList.add('recording');
