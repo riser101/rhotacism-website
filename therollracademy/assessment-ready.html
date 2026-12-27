@@ -161,12 +161,12 @@
                 <div class="rdy-words" id="words"></div>
                 <div id="phone" hidden style="display: contents">
                     <p class="rdy-more" id="morePhone"></p>
-                    <button id="storeBtn" class="rdy-cta" type="button"></button>
+                    <button id="storeBtn" class="rdy-cta" type="button">See my full R report in the app</button>
                     <p class="rdy-small" id="codeSmall" hidden>Your code: <span class="rdy-code" data-code></span></p>
                 </div>
             </div>
             <div class="rdy-card rdy-scan" id="scan" hidden>
-                <div><h2 id="scanTitle"></h2><p class="rdy-more">Each gets the same card: its score, what we heard, and what your R did.</p></div>
+                <div><h2>Scan to see which R is your weakest</h2><p class="rdy-more" id="moreScan"></p></div>
                 <div class="rdy-qr"><canvas id="qr" role="img" aria-label="QR code to get the app on your phone"></canvas></div>
                 <div class="rdy-stores"><img src="/therollracademy/Download_on_the_App_Store_Badge_US-UK_RGB_blk_092917.svg" alt="On the App Store"><img src="/therollracademy/GetItOnGooglePlay_Badge_Web_color_English.svg" alt="On Google Play"></div>
                 <div class="rdy-pccode" id="codeScan" hidden><p>On iPhone? Enter this code in the app.</p><span class="rdy-code" data-code></span></div>
@@ -327,8 +327,9 @@
             shown.forEach(function (w) { $('words').appendChild(wordCard(w, recordings)); });
             var others = 'other ' + (TOTAL_WORDS - shown.length) + ' words';
             report(words, d.griScore);
-            $('morePhone').textContent = 'Your ' + others + ' get the same card in the app: score, what we heard, what your R did.';
-            $('storeBtn').textContent = 'See my ' + others + ' in the app'; $('scanTitle').textContent = 'Scan to see your ' + others;
+            // The three words stand for the app's three groups: R at the start, in the middle, after a vowel or in a blend.
+            $('morePhone').textContent = 'Which R is your weakest: “red”, “forest” or “car”? The app shows all three, your ' + others + ', and your projected 16-week curve.';
+            $('moreScan').textContent = 'Is it the R in “red”, in “forest” or in “car”? The app scores each, shows your ' + others + ', and draws your projected 16-week curve.';
 
             var phone = ios || android;
             $('phone').hidden = !phone; $('scan').hidden = phone; $('ready').classList.toggle('one', !phone); $('steps').hidden = false;
