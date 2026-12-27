@@ -78,7 +78,7 @@
         .rdy-play button { flex: 1; min-height: 42px; border: 0; border-radius: 22px; font: 600 14px 'Inter', sans-serif; display: inline-flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; background: transparent; color: #22d3ee; }
         .rdy-play button.mine { background: #F59E0B; color: #000; }
         .rdy-more { margin: 0; text-align: center; font-size: 13px; line-height: 1.5; color: #b9bcc1; text-wrap: balance; }
-        .rdy-cta { width: 100%; min-height: 52px; padding: 14px 20px; border: 0; border-radius: 26px; background: #22d3ee; color: #0F172A; font: 700 16px 'Inter', sans-serif; text-align: center; text-decoration: none; cursor: pointer; display: block; box-shadow: 0 0 24px rgba(34,211,238,.35); }
+        .rdy-cta { width: 100%; max-width: 260px; margin: 0 auto; min-height: 48px; padding: 12px 24px; border: 0; border-radius: 24px; background: #22d3ee; color: #0F172A; font: 700 16px 'Inter', sans-serif; text-align: center; text-decoration: none; cursor: pointer; display: block; }
         .rdy-cta.second { background: transparent; color: #fff; border: 1px solid #4a4e55; font-weight: 600; box-shadow: none; }
         /* The code: for iPhones, when the app can't tell whose result it is (App Store links are the same for everyone) */
         .rdy-code { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-weight: 700; letter-spacing: .14em; margin-right: -.14em; color: #fff; white-space: nowrap; }
@@ -144,7 +144,7 @@
                 <div class="rdy-head"><h1 id="msgTitle">Getting your result</h1></div>
                 <p class="rdy-more" id="msgText">This takes a few seconds.</p>
                 <button id="retryBtn" class="rdy-cta" type="button" hidden>Try again</button>
-                <a id="againBtn" class="rdy-cta" href="/therollracademy/assessment.html" hidden>Record the 8 words again</a>
+                <a id="againBtn" class="rdy-cta" href="/therollracademy/assessment.html" hidden>Record again</a>
             </div>
         </div>
 
@@ -161,7 +161,7 @@
                 <div class="rdy-words" id="words"></div>
                 <div id="phone" hidden style="display: contents">
                     <p class="rdy-more" id="morePhone"></p>
-                    <button id="storeBtn" class="rdy-cta" type="button">See my full R report in the app</button>
+                    <button id="storeBtn" class="rdy-cta" type="button">See my full report</button>
                     <p class="rdy-small" id="codeSmall" hidden>Your code: <span class="rdy-code" data-code></span></p>
                 </div>
             </div>
