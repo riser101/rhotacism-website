@@ -49,13 +49,30 @@
         .rdy-cards.one .rdy-scan { flex: 42 1 0; border-left: 1px solid #2c2d30; }
         .rdy-head { text-align: center; }
         .rdy-head h1 { margin: 0; font-size: 26px; line-height: 1.25; font-weight: 700; }
+        /* The app's report, for the words shown here: dial, confidence, then a score on each word */
+        .rdy-kicker { display: block; margin-bottom: 4px; font-size: 11px; font-weight: 700; letter-spacing: 2px; color: #22d3ee; }
+        .rdy-report { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+        .rdy-dial { position: relative; width: 220px; height: 132px; }
+        .rdy-dial svg { display: block; width: 100%; height: 100%; }
+        .rdy-dial path { stroke: #2a2b2e; }
+        .rdy-dial div { position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+        .rdy-dial span { font-size: 11px; font-weight: 600; letter-spacing: 2px; color: #9aa0a6; }
+        .rdy-dial b { font-size: 24px; line-height: 1.2; font-weight: 700; }
+        .rdy-scale { width: 220px; margin-top: -6px; display: flex; justify-content: space-between; font-size: 12px; font-weight: 500; color: #9aa0a6; }
+        .rdy-scale i { width: 32px; text-align: center; font-style: normal; }
+        .rdy-conf { min-height: 44px; padding: 0; border: 0; background: none; font: 500 12px 'Inter', sans-serif; color: #22d3ee; cursor: pointer; }
+        .rdy-conf span { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 20px; background: rgba(34,211,238,.15); }
+        .rdy-confinfo { margin: 0; max-width: 300px; padding: 10px 14px; border-radius: 8px; background: #fff; color: #111; font-size: 12px; line-height: 1.45; text-align: center; }
         .rdy-words { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 20px; }
         .rdy-word { background: #1a1b1d; border: 1px solid #242527; border-radius: 24px; padding: 20px; display: flex; flex-direction: column; gap: 12px; }
         .rdy-word-top { display: flex; align-items: center; gap: 10px; }
         .rdy-word-top::before { content: ''; flex: none; width: 10px; height: 10px; border-radius: 50%; background: #F59E0B; }
         .rdy-word.clear .rdy-word-top::before { background: #22d3ee; }
         .rdy-word-top b { font-size: 22px; font-weight: 700; }
-        .rdy-word-top span { margin-left: auto; font-size: 13px; color: #b9bcc1; }
+        .rdy-word-top b small { display: block; font-size: 13px; font-weight: 500; color: #b9bcc1; }
+        .rdy-word-top span { margin-left: auto; font-size: 12px; color: #9aa0a6; text-align: right; }
+        .rdy-word-top strong { display: block; font-size: 20px; line-height: 1.2; font-weight: 700; color: #F59E0B; }
+        .rdy-word.clear .rdy-word-top strong { color: #22d3ee; }
         .rdy-word p { margin: 0; font-size: 15px; line-height: 1.45; color: #d5d8dc; overflow-wrap: anywhere; }
         .rdy-play { display: flex; padding: 2px; border: 1.5px solid #22d3ee; border-radius: 24px; }
         .rdy-play button { flex: 1; min-height: 42px; border: 0; border-radius: 22px; font: 600 14px 'Inter', sans-serif; display: inline-flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; background: transparent; color: #22d3ee; }
@@ -75,7 +92,7 @@
         .rdy-pccode p { margin: 0; font-size: 15px; line-height: 1.5; color: #b9bcc1; }
         .rdy-pccode .rdy-code { font-size: 28px; line-height: 1.2; }
         .rdy-scan { align-items: center; justify-content: space-between; text-align: center; }
-        .rdy-scan h2 { margin: 0 0 8px; font-size: 26px; line-height: 1.25; font-weight: 700; }
+        .rdy-scan h2 { text-wrap: balance; margin: 0 0 8px; font-size: 26px; line-height: 1.25; font-weight: 700; }
         .rdy-scan .rdy-more { font-size: 15px; }
         .rdy-qr { background: #fff; border-radius: 18px; padding: 10px; line-height: 0; }
         .rdy-qr canvas { width: 180px; height: 180px; image-rendering: pixelated; }
@@ -108,7 +125,7 @@
             .rdy-steps span { display: inline-flex; align-items: center; gap: 6px; }
             .rdy-steps i { width: 20px; height: 20px; border-radius: 50%; background: #22d3ee; color: #fff; font: 700 12px 'Inter', sans-serif; display: inline-flex; align-items: center; justify-content: center; }
             .rdy-card { padding: 14px 16px 18px; gap: 12px; }
-            .rdy-head h1 { font-size: 17px; }
+            .rdy-head h1 { font-size: 20px; }
             .rdy-words { gap: 12px; }
             .rdy-word { padding: 14px 16px; gap: 8px; }
             .rdy-word-top b { font-size: 20px; }
@@ -133,17 +150,23 @@
 
         <div class="rdy-cards" id="ready" hidden>
             <div class="rdy-card">
-                <div class="rdy-head"><h1>R-Sound Assessment Report</h1></div>
+                <div class="rdy-head"><span class="rdy-kicker">SOUND REPORT</span><h1>Rhotacism Assessment</h1></div>
+                <div class="rdy-report">
+                    <div class="rdy-dial" role="img" id="dial"><svg aria-hidden="true" viewBox="0 0 200 120" fill="none" stroke-width="14" stroke-linecap="round"><path d="M20.30 89.03 A80 80 0 0 1 54.11 30.47"/><path d="M66.19 23.50 A80 80 0 0 1 133.81 23.50"/><path d="M145.89 30.47 A80 80 0 0 1 179.70 89.03"/></svg><div aria-hidden="true"><span>GRI</span><b id="severity"></b></div></div>
+                    <div class="rdy-scale" aria-hidden="true"><i>0</i>Global Rhoticity Index<i>100</i></div>
+                    <button type="button" class="rdy-conf" id="conf" aria-expanded="false" aria-controls="confInfo"><span><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24"><path d="M12 1 3 5v6c0 5.500 3.800 10.700 9 12 5.200-1.300 9-6.500 9-12V5z" fill="#22d3ee"/><path d="m7.500 12 3 3 6-6.500" fill="none" stroke="#0B0C0E" stroke-width="2.600"/></svg><span id="confText" style="all: unset"></span></span></button>
+                    <p class="rdy-confinfo" id="confInfo" hidden>How many of your 8 words we could hear. Background noise, speaking softly or being far from the mic lowers it.</p>
+                </div>
                 <div class="rdy-back" id="codeBack" hidden><p>Enter this code in the app</p><span class="rdy-code" data-code></span><button id="copyBtn" class="rdy-cta" type="button">Copy code</button></div>
                 <div class="rdy-words" id="words"></div>
                 <div id="phone" hidden style="display: contents">
-                    <p class="rdy-more" data-more></p>
-                    <button id="storeBtn" class="rdy-cta" type="button">See my R score in the app</button>
+                    <p class="rdy-more" id="morePhone"></p>
+                    <button id="storeBtn" class="rdy-cta" type="button"></button>
                     <p class="rdy-small" id="codeSmall" hidden>Your code: <span class="rdy-code" data-code></span></p>
                 </div>
             </div>
             <div class="rdy-card rdy-scan" id="scan" hidden>
-                <div><h2>Scan to see your R score</h2><p class="rdy-more" data-more></p></div>
+                <div><h2 id="scanTitle"></h2><p class="rdy-more">Each gets the same card: its score, what we heard, and what your R did.</p></div>
                 <div class="rdy-qr"><canvas id="qr" role="img" aria-label="QR code to get the app on your phone"></canvas></div>
                 <div class="rdy-stores"><img src="/therollracademy/Download_on_the_App_Store_Badge_US-UK_RGB_blk_092917.svg" alt="On the App Store"><img src="/therollracademy/GetItOnGooglePlay_Badge_Web_color_English.svg" alt="On Google Play"></div>
                 <div class="rdy-pccode" id="codeScan" hidden><p>On iPhone? Enter this code in the app.</p><span class="rdy-code" data-code></span></div>
@@ -214,7 +237,7 @@
             }
             var saved = read('webTest');
             if (saved && saved.testId) return show(saved);
-            var local = { wordResults: {} }, meta = read('webTestMeta') || {};
+            var local = { griScore: result.gri, wordResults: {} }, meta = read('webTestMeta') || {};
             result.words.forEach(function (w) { local.wordResults[String(w.word).toLowerCase()] = w; });
             return post({ action: 'saveWebTest', gri: result.gri, words: result.words, posthogId: meta.posthogId, sessionId: meta.sessionId, recordingsBucket: meta.bucket, recordingsFolder: meta.folder })
                 .then(function (d) {
@@ -228,9 +251,20 @@
         var CLEAR = 70; // same cut-off as "WNL" in assessment-results.html
         var POSITION = { red: 'at the start', car: 'at the end', tree: 'after the T', around: 'in the middle', forest: 'in the middle', problem: 'after the P', girl: 'in the middle', world: 'in the middle' };
         // Heard text and description both come from the analysis backend, unchanged (as in assessment-results.html).
-        function line(w) {
-            var clean = function (t) { return String(t || '').replace(/["“”*]/g, '').trim(); }, heard = clean(w.heard), note = clean(w.observation);
-            return [heard && !/inaudible|silence|n\/a/i.test(heard) ? 'We heard “' + heard + '”.' : '', note].filter(Boolean).join(' ');
+        function clean(t) { return String(t || '').replace(/["“”*]/g, '').trim(); }
+        function wasHeard(w) { var h = clean(w.heard); return !!h && !/inaudible|silence|n\/a/i.test(h); }
+        function line(w) { return [wasHeard(w) ? 'We heard “' + clean(w.heard) + '”.' : '', clean(w.observation)].filter(Boolean).join(' '); }
+        // Same bands, names and colours as RhotacismSeverity in the app; the raw score is not shown there either.
+        var BANDS = [{ below: 30, name: 'Severe', color: '#EF4444' }, { below: 70, name: 'Moderate', color: '#F97316' }, { below: 101, name: 'Nearly Clear', color: '#22C55E' }];
+        function report(words, score) {
+            var sum = function (f) { return words.reduce(function (t, w) { return t + f(w); }, 0); };
+            // The saved score is the one the app shows; the average is the same sum as in assessment.html.
+            var gri = typeof score === 'number' ? score : Math.min(100, Math.round(sum(function (w) { return w.quality; }) / TOTAL_WORDS));
+            var i = BANDS.findIndex(function (b) { return gri < b.below; }), band = BANDS[i];
+            $('dial').querySelectorAll('path').forEach(function (p, n) { p.style.stroke = n === i ? band.color : ''; });
+            $('dial').setAttribute('aria-label', 'Global Rhoticity Index: ' + band.name);
+            $('severity').textContent = band.name; $('severity').style.color = band.color;
+            $('confText').textContent = 'Confidence: ' + Math.round(sum(function (w) { return wasHeard(w) ? 1 : 0; }) / TOTAL_WORDS * 100) + '%';
         }
         var SPEAKER = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>';
         var PLAYING = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h12v14H6z"/></svg>';
@@ -271,9 +305,10 @@
         function wordCard(w, recordings) {
             var el = document.createElement('div'), name = w.word.charAt(0).toUpperCase() + w.word.slice(1);
             el.className = 'rdy-word' + (w.quality >= CLEAR ? ' clear' : '');
-            el.innerHTML = '<div class="rdy-word-top"><b></b><span></span></div><p></p><div class="rdy-play"></div><p class="rdy-sound" role="status" hidden>This sound did not play. Check your volume and tap again.</p>';
-            el.querySelector('b').textContent = name;
-            el.querySelector('span').textContent = 'R ' + (POSITION[w.word] || 'sound');
+            el.innerHTML = '<div class="rdy-word-top"><b><i style="font-style: normal"></i><small></small></b><span><strong></strong>R quality</span></div><p></p><div class="rdy-play"></div><p class="rdy-sound" role="status" hidden>This sound did not play. Check your volume and tap again.</p>';
+            el.querySelector('i').textContent = name;
+            el.querySelector('small').textContent = 'R ' + (POSITION[w.word] || 'sound');
+            el.querySelector('strong').textContent = w.quality + '%';
             el.querySelector('p').textContent = line(w);
             var row = el.querySelector('.rdy-play'), mine = recordings[w.word];
             row.appendChild(playButton('Target', SPEAKER, '/therollracademy/target-audio/' + w.word + '-female.mpga', w.word, 'target'));
@@ -290,7 +325,10 @@
             var shown = pair ? [best, hard] : [best], recordings = (!/[?&]t=/.test(location.search) && read('wordRecordings')) || {};
             $('words').textContent = '';
             shown.forEach(function (w) { $('words').appendChild(wordCard(w, recordings)); });
-            document.querySelectorAll('[data-more]').forEach(function (el) { el.textContent = 'Download the app for your other ' + (TOTAL_WORDS - shown.length) + ' words, a score for each, and your R score out of 100.'; });
+            var others = 'other ' + (TOTAL_WORDS - shown.length) + ' words';
+            report(words, d.griScore);
+            $('morePhone').textContent = 'Your ' + others + ' get the same card in the app: score, what we heard, what your R did.';
+            $('storeBtn').textContent = 'See my ' + others + ' in the app'; $('scanTitle').textContent = 'Scan to see your ' + others;
 
             var phone = ios || android;
             $('phone').hidden = !phone; $('scan').hidden = phone; $('ready').classList.toggle('one', !phone); $('steps').hidden = false;
@@ -348,6 +386,7 @@
         };
         document.addEventListener('visibilitychange', returned); window.addEventListener('pageshow', returned);
         $('retryBtn').addEventListener('click', load);
+        $('conf').addEventListener('click', function () { var open = $('confInfo').hidden; $('confInfo').hidden = !open; this.setAttribute('aria-expanded', open); if (open) track('web_test_confidence_open'); });
         $('mailToggle').addEventListener('click', function () { this.hidden = true; $('mailForm').hidden = false; $('mailInput').focus(); });
         $('mailForm').addEventListener('submit', function (e) {
             e.preventDefault();
