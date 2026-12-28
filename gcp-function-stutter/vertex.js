@@ -32,13 +32,29 @@ function forVertex(body) {
   return JSON.stringify({ ...request, contents: (request.contents || []).map(c => ({ role: 'user', ...c })) });
 }
 
+// Once in a while Vertex accepts a request and never answers (28 Dec 2026: 1 stuttering call in
+// 11). With VERTEX_GIVE_UP_MS set, a call that has sent nothing by then is dropped and the same request
+// is sent once more; if that is silent too, the caller uses the Gemini API. Unset, nothing is dropped.
+// It must stay well above the slowest normal report, and twice the limit plus the backup must fit the
+// service's own timeout. 28 Nov to 28 Dec 2026: one lisp report took 91 s, five took 241 to 271 s, all
+// others and every stuttering report took less than 90 s.
+//   lisp (600 s): 150000, stuttering (300 s): 90000
+const GIVE_UP_MS = Number(process.env.VERTEX_GIVE_UP_MS) || 0;
+
+async function send(post, url, options) {
+  if (!GIVE_UP_MS) return post(url, options);
+  const control = new AbortController();
+  const timer = setTimeout(() => control.abort(Object.assign(new Error('no answer'), { name: 'NoAnswer' })), GIVE_UP_MS);
+  try { return await post(url, { ...options, signal: control.signal }); } finally { clearTimeout(timer); }
+}
+
 /** `post(url, options)` lets a caller bring its own fetch, for longer timeouts. */
-async function callVertex(model, body, { post = fetch, log = () => {} } = {}) {
+async function callVertex(model, body, { post = fetch, log = () => {} } = {}, again = false) {
   const started = Date.now();
   let res = null, problem;
   try {
     const token = await accessToken();
-    res = await post(`https://aiplatform.googleapis.com/v1/projects/${PROJECT}/locations/global/publishers/google/models/${model}:generateContent`, {
+    res = await send(post, `https://aiplatform.googleapis.com/v1/projects/${PROJECT}/locations/global/publishers/google/models/${model}:generateContent`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
       body: forVertex(body)
@@ -52,6 +68,7 @@ async function callVertex(model, body, { post = fetch, log = () => {} } = {}) {
     problem = e.cause?.code || e.name;
   }
   log({ route: 'vertex', status: res?.status || 0, ms: Date.now() - started, ...(problem && { fallback: problem }) });
+  if (problem === 'NoAnswer' && !again) return callVertex(model, body, { post, log }, true);
   return problem ? null : res;
 }
 
