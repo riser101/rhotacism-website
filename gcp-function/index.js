@@ -5,6 +5,7 @@ const multer = require('multer');
 const cors = require('cors');
 const fs = require('fs');
 const path = require('path');
+const vertex = require('./vertex');   // same model without the Gemini API's daily limit
 
 // Set FFmpeg path
 ffmpeg.setFfmpegPath(ffmpegPath);
@@ -120,6 +121,8 @@ async function combineWordAudioToWav(words, outputWavPath) {
   }
 }
 
+const GEMINI_MODEL = 'gemini-3.1-pro-preview';
+
 // Helper function to call Gemini API
 async function analyzeWithGemini(wavBuffer, speakerContext = {}) {
   const base64Audio = wavBuffer.toString('base64');
@@ -163,7 +166,7 @@ If a word is unclear or missing, put "—" in Heard, "No Audio" in Judgment, and
 IMPORTANT: NO technical terms like formant, Hz, spectrogram, phoneme, etc.
 Do NOT output a GRI score — that is computed separately. Respond with ONLY the table.`;
 
-  const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro-preview:generateContent?key=${process.env.GEMINI_API_KEY}`;
+  const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${process.env.GEMINI_API_KEY}`;
 
   const requestBody = {
     contents: [{
@@ -180,13 +183,15 @@ Do NOT output a GRI score — that is computed separately. Respond with ONLY the
 
   console.log('🤖 Sending request to Gemini...');
 
-  const response = await fetch(geminiUrl, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json'
-    },
-    body: JSON.stringify(requestBody)
-  });
+  // Vertex AI first (USE_VERTEX=1); the Gemini API answers when Vertex can't.
+  const response = vertex.enabled(GEMINI_MODEL) && await vertex.callVertex(GEMINI_MODEL, JSON.stringify(requestBody), { log: e => console.log(JSON.stringify(e)) })
+    || await fetch(geminiUrl, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(requestBody)
+    });
 
   if (!response.ok) {
     const errorText = await response.text();

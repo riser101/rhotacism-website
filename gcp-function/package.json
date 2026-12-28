@@ -4,7 +4,7 @@
   "description": "GCP Cloud Function to convert WebM/MP3 to WAV and analyze with OpenAI",
   "main": "index.js",
   "engines": {
-    "node": "18"
+    "node": "22"
   },
   "dependencies": {
     "@google-cloud/functions-framework": "^3.4.0",
