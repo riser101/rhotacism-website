@@ -198,10 +198,9 @@
     <script>
     (function () {
         var API = 'https://us-central1-rollr-academy.cloudfunctions.net/sendResetEmail';
-        // App Store page for people coming from the lisp web test. Its deep link must be
-        // rollr://open?program=lisp&src=web_test. Until that page exists in App Store Connect this is the normal
-        // lisp page, which only tells the app the program.
-        var APP_STORE = 'https://apps.apple.com/app/id6751569088?ppid=25953659-1662-49e0-9bf3-036161ce27df';
+        // App Store page "Lisp Web Test", for people coming from this test. Its deep link is
+        // rollr://open?program=lisp&src=web_test. It has to be approved before APPS_LIVE is turned on in assessment.html.
+        var APP_STORE = 'https://apps.apple.com/app/id6751569088?ppid=a180a843-ee3d-4bc5-802c-31aa62dcb6f1';
         var PLAY = 'https://play.google.com/store/apps/details?id=com.rollr.academy&listing=lisp&referrer=';
         // The test page around this one, when it is shown there (see the top of this file).
         var host = window;
