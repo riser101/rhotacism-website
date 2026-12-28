@@ -89,6 +89,7 @@ body {
             content: '';
             display: block;
             width: 800px;
+            max-width: 100%;
             height: 0.5px;
             background: rgba(255, 255, 255, 0.3);
             margin: 30px auto 0;
@@ -491,7 +492,7 @@ body {
 
             // Show login button
             const loginNavLi = document.querySelector('.login-nav');
-            loginNavLi.style.display = 'flex';
+            if (loginNavLi) loginNavLi.style.display = 'flex';
         }
 
         // Show profile dropdown when logged in
@@ -501,7 +502,7 @@ body {
 
             // Hide login button
             const loginNavLi = document.querySelector('.login-nav');
-            loginNavLi.style.display = 'none';
+            if (loginNavLi) loginNavLi.style.display = 'none';
 
             // Show profile dropdown
             const profileDropdownLi = document.querySelector('.profile-dropdown');
