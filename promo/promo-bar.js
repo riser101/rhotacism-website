@@ -24,12 +24,14 @@
        stores) — checkout pages then apply nothing. */
 (function () {
     var PROMO = {
-        id: 'blackfriday2026',
+        id: 'newyear2027',
         active: true,
         code: '',                       // no code: store prices are already cut
         percent: 50,
-        ends: '2026-12-01T04:59:59Z',   // Mon Nov 30 2026 (Cyber Monday), 11:59 pm ET
-        title: 'Black Friday Sale',
+        upTo: true,                     // R monthly $99 -> $49; 3-month $249 -> $129 (48%)
+        ends: '2027-01-11T04:59:59Z',   // Sun Jan 10 2027, 11:59 pm ET: prices go back up then
+        title: 'New Year Sale',
+        products: ['rollr'],            // lisp and stutter plans have no cut price
         appleAppId: '6751569088',
         rollrAndroid: true
     };
@@ -86,6 +88,7 @@
     var path = location.pathname || '/';
     var product = path.indexOf('/lispspeechclinic') === 0 ? 'lisp'
         : path.indexOf('/stutterfluencycentre') === 0 ? 'stutter' : 'rollr';
+    if (PROMO.products && PROMO.products.indexOf(product) < 0) return;
     // Flows where a fixed bar fights the layout: assessment steps, retake
     // checkout, redirect/utility pages. (TSPromo is still set on these pages so
     // the inline checkout can pre-apply the code.)
