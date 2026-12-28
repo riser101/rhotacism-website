@@ -8,6 +8,7 @@ const cors = require('cors');
 // AbortSignal does NOT override that internal timeout — only a global dispatcher does.
 // Raise headers/body timeouts to 10 min so the call survives long thinking budgets.
 const { setGlobalDispatcher, Agent } = require('undici');
+const vertex = require('./vertex');   // same model without the Gemini API's daily limit
 // setGlobalDispatcher alone did NOT reach Cloud Run's built-in fetch (symbol-interop
 // mismatch between npm undici and the runtime's bundled undici) — timeouts still fired
 // at the 300s default. Keep the global set as a belt, but pass this same dispatcher
@@ -566,9 +567,10 @@ IMPORTANT: Use everyday language for a layperson. No technical terms (no Hz, FFT
 
 // One Gemini round-trip. Caller supplies the prompt + audio parts.
 // Retries on 5xx (transient Google-side INTERNAL errors) with backoff.
+const GEMINI_MODEL = 'gemini-3.1-pro-preview';
 async function callGemini(parts, attempt = 1) {
   const MAX_ATTEMPTS = 1; // fail fast — client drives retries with fresh connections (avoids one long-held socket dying on mobile)
-  const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro-preview:generateContent?key=${process.env.GEMINI_API_KEY}`;
+  const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${process.env.GEMINI_API_KEY}`;
 
   const body = {
     contents: [{ parts }],
@@ -586,9 +588,9 @@ async function callGemini(parts, attempt = 1) {
   const geminiT0 = Date.now();
   let resp;
   const geminiReq = { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) };
-  try {
+  const post = async (url, req) => {
     try {
-      resp = await fetch(geminiUrl, { ...geminiReq, dispatcher: geminiDispatcher }); // explicit — overrides built-in 300s headersTimeout
+      return await fetch(url, { ...req, dispatcher: geminiDispatcher }); // explicit — overrides built-in 300s headersTimeout
     } catch (dispErr) {
       // The bundled undici Agent is not accepted by every Node's built-in fetch
       // (Node 24+: "invalid onError method"). Fall back to the default dispatcher
@@ -597,8 +599,13 @@ async function callGemini(parts, attempt = 1) {
       const msg = String((dispErr && dispErr.cause && dispErr.cause.message) || (dispErr && dispErr.message) || '');
       if (!/onError|dispatcher|InvalidArgument/i.test(msg)) throw dispErr;
       console.warn('⚠️ undici dispatcher rejected by this runtime — retrying Gemini with the default fetch dispatcher');
-      resp = await fetch(geminiUrl, geminiReq);
+      return fetch(url, req);
     }
+  };
+  try {
+    // Vertex AI first (USE_VERTEX=1); the Gemini API answers when Vertex can't.
+    resp = vertex.enabled(GEMINI_MODEL) && await vertex.callVertex(GEMINI_MODEL, geminiReq.body, { post, log: e => console.log(JSON.stringify(e)) })
+      || await post(geminiUrl, geminiReq);
   } catch (netErr) {
     // Network/transport failure — retry as transient.
     if (attempt < MAX_ATTEMPTS) {

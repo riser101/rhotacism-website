@@ -1,6 +1,7 @@
 require('dotenv').config();
 const functions = require('@google-cloud/functions-framework');
 const cors = require('cors');
+const vertex = require('./vertex');   // same model without the Gemini API's daily limit
 
 const corsOptions = {
   origin: [
@@ -109,9 +110,10 @@ OVERALL: severity=<WNL|Mild|Moderate|Severe>; total_stutters=<integer>; pattern=
 }
 
 // One Gemini round-trip. Retries on 5xx (transient Google-side errors).
+const GEMINI_MODEL = 'gemini-3.1-pro-preview';
 async function callGemini(parts, attempt = 1) {
   const MAX_ATTEMPTS = 3;
-  const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro-preview:generateContent?key=${process.env.GEMINI_API_KEY}`;
+  const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${process.env.GEMINI_API_KEY}`;
 
   const body = {
     contents: [{ parts }],
@@ -125,11 +127,13 @@ async function callGemini(parts, attempt = 1) {
   console.log(`🤖 Sending request to Gemini...${attempt > 1 ? ` (attempt ${attempt}/${MAX_ATTEMPTS})` : ''}`);
   let resp;
   try {
-    resp = await fetch(geminiUrl, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body)
-    });
+    // Vertex AI first (USE_VERTEX=1); the Gemini API answers when Vertex can't.
+    resp = vertex.enabled(GEMINI_MODEL) && await vertex.callVertex(GEMINI_MODEL, JSON.stringify(body), { log: e => console.log(JSON.stringify(e)) })
+      || await fetch(geminiUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      });
   } catch (netErr) {
     // fetch() throws a generic "fetch failed"; the real reason lives in .cause
     const cause = netErr.cause || {};
