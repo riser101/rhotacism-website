@@ -28,7 +28,7 @@
         active: true,
         code: '',                       // no code: store prices are already cut
         percent: 50,
-        upTo: true,                     // monthly $99 -> $49 (R and lisp); R 3-month $249 -> $129 (48%)
+        upTo: false,                    // monthly $99 -> $49 (R and lisp); R 3-month $249 -> $129 (48%)
         ends: '2027-01-11T04:59:59Z',   // Sun Jan 10 2027, 11:59 pm ET: prices go back up then
         title: 'New Year Sale',
         appleAppId: '6751569088',
