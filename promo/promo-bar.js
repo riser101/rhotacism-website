@@ -28,10 +28,9 @@
         active: true,
         code: '',                       // no code: store prices are already cut
         percent: 50,
-        upTo: true,                     // R monthly $99 -> $49; 3-month $249 -> $129 (48%)
+        upTo: true,                     // monthly $99 -> $49 (R and lisp); R 3-month $249 -> $129 (48%)
         ends: '2027-01-11T04:59:59Z',   // Sun Jan 10 2027, 11:59 pm ET: prices go back up then
         title: 'New Year Sale',
-        products: ['rollr'],            // lisp and stutter plans have no cut price
         appleAppId: '6751569088',
         rollrAndroid: true
     };
@@ -88,11 +87,10 @@
     var path = location.pathname || '/';
     var product = path.indexOf('/lispspeechclinic') === 0 ? 'lisp'
         : path.indexOf('/stutterfluencycentre') === 0 ? 'stutter' : 'rollr';
-    if (PROMO.products && PROMO.products.indexOf(product) < 0) return;
     // Flows where a fixed bar fights the layout: assessment steps, retake
     // checkout, redirect/utility pages. (TSPromo is still set on these pages so
     // the inline checkout can pre-apply the code.)
-    if (/\/(inline-)?assessment\.html|\/retake\.html|\/get-app\.html|\/app-verify|\/delete-account|\/go\//.test(path)) return;
+    if (/\/lispspeechclinic\/pricing\.html|\/(inline-)?assessment\.html|\/retake\.html|\/get-app\.html|\/app-verify|\/delete-account|\/go\//.test(path)) return;
 
     var ua = navigator.userAgent || '';
     var isIOS = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -121,7 +119,8 @@
             copy = { lead: PROMO.title + ': ' + pct, tail: ' The Rollr Academy!', pills: ['Try Risk-Free'], codeHref: isIOS ? appleRedeem : '' };
         }
     } else {
-        copy = { lead: PROMO.title + ': ' + pct, tail: ' Top Speech Programs!', pills: ['Try Risk-Free'] };
+        // Stuttering has no app plan, so the lead says what the offer is on.
+        copy = { lead: PROMO.title + ': ' + pct + ' Our App', tail: '', pills: ['Try Risk-Free'] };
     }
     if (!PROMO.code) copy.noCode = true;
 
