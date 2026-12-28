@@ -20,9 +20,15 @@ async function accessToken() {
   return access_token;
 }
 
-/** Vertex insists on a role for every message; the Gemini API assumes "user". Nothing else changes. */
-function withRoles(body) {
+// Vertex refuses a thinking budget the Gemini API accepts (40000). VERTEX_MAX_THINKING caps it
+// for Vertex only; unset, the budget goes out as it is.
+const MAX_THINKING_BUDGET = Number(process.env.VERTEX_MAX_THINKING) || Infinity;
+
+/** Vertex insists on a role for every message; the Gemini API assumes "user". Nothing else changes, bar that cap. */
+function forVertex(body) {
   const request = JSON.parse(body);
+  const thinking = request.generationConfig?.thinkingConfig;
+  if (thinking?.thinkingBudget > MAX_THINKING_BUDGET) thinking.thinkingBudget = MAX_THINKING_BUDGET;
   return JSON.stringify({ ...request, contents: (request.contents || []).map(c => ({ role: 'user', ...c })) });
 }
 
@@ -35,7 +41,7 @@ async function callVertex(model, body, { post = fetch, log = () => {} } = {}) {
     res = await post(`https://aiplatform.googleapis.com/v1/projects/${PROJECT}/locations/global/publishers/google/models/${model}:generateContent`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      body: withRoles(body)
+      body: forVertex(body)
     });
     if (res.status !== 200) {
       // Google's status word only: its message can quote the request.
