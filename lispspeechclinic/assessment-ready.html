@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Your S sound result | Lisp Speech Clinic</title>
+    <!-- Last screen of the lisp web test; the same page as therollracademy/assessment-ready.html. Saves the result
+         without sign-in, shows one or two words, and hands the rest to the app. Backend: gcp-function-rollr/web-tests.js.
+         assessment.html shows it in a frame over itself, because the second half of the analysis (sentences, free speech)
+         runs from there and needs that page to stay open. The server adds that half to the saved test when it is done.
+         ?t=<testId> reopens a saved test (QR code on a computer, or the emailed link). -->
+    <meta name="robots" content="noindex, nofollow">
+    <link rel="icon" type="image/png" href="/favicon.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/lispspeechclinic/css/nav.css?v=20261212w">
+    <link rel="stylesheet" href="/lispspeechclinic/css/login-modal.css?v=20260825">
+    <!-- Google Analytics -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-584ZMQTPSE"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag(){dataLayer.push(arguments);}
+        gtag('js', new Date());
+        gtag('config', 'G-584ZMQTPSE');
+    </script>
+
+    <!-- BEGIN POSTHOG ANALYTICS CODE -->
+    <script>
+        !function(t,e){var o,n,p,r;e.__SV||(window.posthog=e,e._i=[],e.init=function(i,s,a){function g(t,e){var o=e.split(".");2==o.length&&(t=t[o[0]],e=o[1]),t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}}(p=t.createElement("script")).type="text/javascript",p.crossOrigin="anonymous",p.async=!0,p.src=s.api_host.replace(".i.posthog.com","-assets.i.posthog.com")+"/static/array.js",(r=t.getElementsByTagName("script")[0]).parentNode.insertBefore(p,r);var u=e;for(void 0!==a?u=e[a]=[]:a="posthog",u.people=u.people||[],u.toString=function(t){var e="posthog";return"posthog"!==a&&(e+="."+a),t||(e+=" (stub)"),e},u.people.toString=function(){return u.toString(1)+".people (stub)"},o="init capture register register_once register_for_session unregister unregister_for_session getFeatureFlag getFeatureFlagPayload isFeatureEnabled reloadFeatureFlags updateEarlyAccessFeatureEnrollment getEarlyAccessFeatures on onFeatureFlags onSessionId getSurveys getActiveMatchingSurveys renderSurvey canRenderSurvey getNextSurveyStep identify setPersonProperties group resetGroups setPersonPropertiesForFlags resetPersonPropertiesForFlags setGroupPropertiesForFlags resetGroupPropertiesForFlags reset get_distinct_id getGroups get_session_id get_session_replay_url alias set_config startSessionRecording stopSessionRecording sessionRecordingStarted captureException loadToolbar get_property getSessionProperty createPersonProfile opt_in_capturing opt_out_capturing has_opted_in_capturing has_opted_out_capturing clear_opt_in_out_capturing debug".split(" "),n=0;n<o.length;n++)g(u,o[n]);e._i.push([i,s,a])},e.__SV=1)}(document,window.posthog||[]);
+
+        // Only initialize PostHog in production (not on localhost/127.0.0.1)
+        if (!window.location.host.includes('127.0.0.1') && !window.location.host.includes('localhost')) {
+            posthog.init('phc_WFJFjSjFujXoTr85nd8fyZ6BdKtdo27RTADMbvnJn2O', { api_host: 'https://us.i.posthog.com', defaults: '2025-11-30' })
+        }
+    </script>
+    <!-- END POSTHOG ANALYTICS CODE -->
+    <script src="/lispspeechclinic/js/posthog-tracking.js?v=20261203a"></script>
+    <script src="/therollracademy/js/qrcode-generator.js?v=20261225"></script>
+    <style>
+        /* Same look as the recording screen in assessment.html; Target | Recording is the app's playback control */
+        * { box-sizing: border-box; }
+        body { margin: 0; background: #fff; color: #111; font-family: 'Inter', sans-serif; }
+        .rdy { min-height: 100vh; min-height: 100svh; padding: 131px 24px 24px; display: flex; flex-direction: column; align-items: center; }
+        .rdy-steps { display: none; }
+        .rdy-cards { width: 100%; display: flex; justify-content: center; align-items: stretch; gap: 32px; }
+        .rdy-card { flex: 0 1 480px; min-width: 0; padding: 32px; background: #0B0C0E; color: #fff; border: 1px solid #1d1e20; border-radius: 20px; display: flex; flex-direction: column; gap: 20px; }
+        /* On a computer the result and the QR code share one card, split by a hairline */
+        .rdy-cards.one { max-width: 960px; gap: 0; padding: 36px 0; background: #0B0C0E; border: 1px solid #1d1e20; border-radius: 20px; }
+        .rdy-cards.one .rdy-card { flex: 58 1 0; max-width: none; padding: 0 36px; background: none; border: 0; border-radius: 0; }
+        .rdy-cards.one .rdy-scan { flex: 42 1 0; border-left: 1px solid #2c2d30; }
+        .rdy-head { text-align: center; }
+        .rdy-head h1 { margin: 0; font-size: 26px; line-height: 1.25; font-weight: 700; }
+        /* The app's report, for the words shown here: dial, confidence, then a score on each word */
+        .rdy-kicker { display: block; margin-bottom: 4px; font-size: 11px; font-weight: 700; letter-spacing: 2px; color: #22d3ee; }
+        .rdy-report { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+        .rdy-dial { position: relative; width: 220px; height: 132px; }
+        .rdy-dial svg { display: block; width: 100%; height: 100%; }
+        .rdy-dial path { stroke: #2a2b2e; }
+        .rdy-dial div { position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+        .rdy-dial span { font-size: 11px; font-weight: 600; letter-spacing: 2px; color: #9aa0a6; }
+        .rdy-dial b { font-size: 24px; line-height: 1.2; font-weight: 700; }
+        .rdy-dial b.long { font-size: 16px; padding-bottom: 6px; }
+        .rdy-scale { width: 220px; margin-top: -6px; display: flex; justify-content: space-between; font-size: 12px; font-weight: 500; color: #9aa0a6; }
+        .rdy-scale i { width: 32px; text-align: center; font-style: normal; }
+        .rdy-conf { min-height: 44px; padding: 0; border: 0; background: none; font: 500 12px 'Inter', sans-serif; color: #22d3ee; cursor: pointer; }
+        .rdy-conf span { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 20px; background: rgba(34,211,238,.15); }
+        .rdy-confinfo { margin: 0; max-width: 300px; padding: 10px 14px; border-radius: 8px; background: #fff; color: #111; font-size: 12px; line-height: 1.45; text-align: center; }
+        .rdy-words { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 20px; }
+        .rdy-word { background: #1a1b1d; border: 1px solid #242527; border-radius: 24px; padding: 20px; display: flex; flex-direction: column; gap: 12px; }
+        .rdy-word-top { display: flex; align-items: center; gap: 10px; }
+        .rdy-word-top::before { content: ''; flex: none; width: 10px; height: 10px; border-radius: 50%; background: #F59E0B; }
+        .rdy-word.clear .rdy-word-top::before { background: #22d3ee; }
+        .rdy-word-top b { font-size: 22px; font-weight: 700; }
+        .rdy-word-top b small { display: block; font-size: 13px; font-weight: 500; color: #b9bcc1; }
+        .rdy-word-top span { margin-left: auto; font-size: 12px; color: #9aa0a6; text-align: right; }
+        .rdy-word-top strong { display: block; font-size: 20px; line-height: 1.2; font-weight: 700; color: #F59E0B; }
+        .rdy-word.clear .rdy-word-top strong { color: #22d3ee; }
+        .rdy-word p { margin: 0; font-size: 15px; line-height: 1.45; color: #d5d8dc; overflow-wrap: anywhere; }
+        .rdy-play { display: flex; padding: 2px; border: 1.5px solid #22d3ee; border-radius: 24px; }
+        .rdy-play button { flex: 1; min-height: 42px; border: 0; border-radius: 22px; font: 600 14px 'Inter', sans-serif; display: inline-flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; background: transparent; color: #22d3ee; }
+        .rdy-play button.mine { background: #F59E0B; color: #000; }
+        .rdy-more { margin: 0; text-align: center; font-size: 13px; line-height: 1.5; color: #b9bcc1; text-wrap: balance; }
+        .rdy-cta { width: 100%; max-width: 260px; margin: 0 auto; min-height: 48px; padding: 12px 24px; border: 0; border-radius: 24px; background: #22d3ee; color: #0F172A; font: 700 16px 'Inter', sans-serif; text-align: center; text-decoration: none; cursor: pointer; display: block; }
+        .rdy-cta.second { background: transparent; color: #fff; border: 1px solid #4a4e55; font-weight: 600; box-shadow: none; }
+        /* On phones the button waits in its place at the end of the report until they start scrolling, so the score is seen
+           first; then it floats at the bottom until its place comes up. Back from the store the code leads, so it stays put. */
+        .rdy-bar { position: sticky; bottom: 0; z-index: 5; margin: -12px -16px -6px; padding: 28px 16px 16px; background: linear-gradient(transparent, #0B0C0E 28px); pointer-events: none; }
+        .rdy-bar .rdy-cta { pointer-events: auto; display: flex; align-items: center; justify-content: center; gap: 8px; }
+        .rdy-bar.on { animation: rdy-up .25s ease-out; }
+        .rdy-bar:not(.on), .rdy-bar:has(.second) { position: static; }
+        @keyframes rdy-up { from { opacity: 0; transform: translateY(24px); } }
+        @media (prefers-reduced-motion: reduce) { .rdy-bar.on { animation: none; } }
+        /* The code: for iPhones, when the app can't tell whose result it is (App Store links are the same for everyone) */
+        .rdy-code { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-weight: 700; letter-spacing: .14em; margin-right: -.14em; color: #fff; white-space: nowrap; }
+        .rdy-small { margin: 0; text-align: center; font-size: 13px; line-height: 1.5; color: #9aa0a6; }
+        .rdy-small .rdy-code { font-weight: 500; letter-spacing: .1em; color: #b9bcc1; }
+        .rdy-back { background: #14181a; border: 1.5px solid #22d3ee; border-radius: 24px; padding: 16px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+        .rdy-back p { margin: 0; font-size: 15px; font-weight: 600; color: #22d3ee; }
+        .rdy-back .rdy-code { font-size: 34px; line-height: 1.2; }
+        .rdy-back .rdy-cta { min-height: 48px; padding: 12px 20px; border-radius: 24px; font-size: 15px; box-shadow: none; }
+        .rdy-pccode { align-self: stretch; border-top: 1px solid #2c2d30; padding-top: 20px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+        .rdy-pccode p { margin: 0; font-size: 15px; line-height: 1.5; color: #b9bcc1; }
+        .rdy-pccode .rdy-code { font-size: 28px; line-height: 1.2; }
+        .rdy-scan { align-items: center; justify-content: space-between; text-align: center; }
+        .rdy-scan h2 { text-wrap: balance; margin: 0 0 8px; font-size: 26px; line-height: 1.25; font-weight: 700; }
+        .rdy-scan .rdy-more { font-size: 15px; }
+        .rdy-qr { background: #fff; border-radius: 18px; padding: 10px; line-height: 0; }
+        .rdy-qr canvas { width: 180px; height: 180px; image-rendering: pixelated; }
+        .rdy-stores { display: flex; gap: 12px; }
+        .rdy-stores img { height: 40px; display: block; }
+        .rdy-mail { width: 100%; max-width: 480px; margin-top: 16px; text-align: center; }
+        .rdy-link { min-height: 44px; border: 0; background: none; font: 500 13px 'Inter', sans-serif; color: #5b6470; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+        .rdy-mail form { text-align: left; padding-top: 10px; }
+        .rdy-mail label { display: block; margin-bottom: 8px; font-size: 14px; font-weight: 600; }
+        .rdy-field { display: flex; padding: 2px; border: 1.5px solid #22d3ee; border-radius: 24px; }
+        .rdy-field:focus-within { box-shadow: 0 0 0 3px rgba(34,211,238,.35); }
+        .rdy-mail input { flex: 1; min-width: 0; height: 42px; padding: 0 14px; border: 0; outline: 0; border-radius: 22px; background: none; font: 400 16px 'Inter', sans-serif; }
+        .rdy-mail form button { flex: none; width: 112px; height: 42px; border: 0; border-radius: 22px; background: #F59E0B; color: #000; font: 600 14px 'Inter', sans-serif; cursor: pointer; }
+        .rdy-msg { margin: 8px 0 0; font-size: 14px; line-height: 1.5; color: #1f2937; overflow-wrap: anywhere; }
+        .rdy-legal { margin-top: auto; padding-top: 16px; display: flex; justify-content: center; gap: 20px; }
+        .rdy-legal a { font-size: 12px; color: #5b6470; text-decoration: none; }
+        a:focus-visible, button:focus-visible { outline: 3px solid #0e7490; outline-offset: 2px; }
+        .rdy-card a:focus-visible, .rdy-card button:focus-visible { outline-color: #fff; }
+        [hidden] { display: none !important; }
+        /* No "Get Started" here, as on the recording page: they have just done the test */
+        .login-nav > .login-nav-button:not(.user-login-button), .mobile-get-started:not(.user-login-nav) { display: none !important; }
+        @media (max-width: 860px) {
+            .rdy-cards { flex-direction: column; align-items: center; }
+            .rdy-card { flex: none; width: 100%; max-width: 480px; }
+            .rdy-cards.one { max-width: 480px; gap: 28px; padding: 28px 0; }
+            .rdy-cards.one .rdy-card { flex: none; padding: 0 20px; }
+            .rdy-cards.one .rdy-scan { border-left: 0; border-top: 1px solid #2c2d30; padding-top: 28px; gap: 20px; }
+        }
+        @media (max-width: 600px) {
+            .rdy { padding: 71px 15px 18px; }
+            .rdy-steps { width: 100%; height: 45px; margin-bottom: 18px; border: 1px solid #dfe1e5; border-radius: 14px; box-shadow: 0 8px 24px rgba(0,0,0,.06); display: flex; align-items: center; justify-content: center; gap: 20px; font-size: 13px; color: #1f2937; }
+            .rdy-steps span { display: inline-flex; align-items: center; gap: 6px; }
+            .rdy-steps i { width: 20px; height: 20px; border-radius: 50%; background: #22d3ee; color: #fff; font: 700 12px 'Inter', sans-serif; display: inline-flex; align-items: center; justify-content: center; }
+            .rdy-card { padding: 14px 16px 18px; gap: 12px; }
+            .rdy-head h1 { font-size: 20px; }
+            .rdy-words { gap: 12px; }
+            .rdy-word { padding: 14px 16px; gap: 8px; }
+            .rdy-word-top b { font-size: 20px; }
+            .rdy-word p { font-size: 14px; }
+            .rdy-mail { margin-top: 6px; }
+        }
+    </style>
+</head>
+<body>
+    <!-- NAV_PLACEHOLDER -->
+    <main class="rdy">
+        <!-- Icons: Meteor Icons external-link, Bootstrap Icons shield-fill-check (MIT), UIX check-heavy (MIT) -->
+        <div class="rdy-steps" id="steps" hidden><span><i><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="m3.531 10.909l.878-.878q.659-.66 1.591-.66t1.592.66l1.377 1.378q.22.22.531.22t.53-.22l6.379-6.378q.659-.66 1.591-.66t1.592.66l.877.878q.66.659.66 1.591t-.66 1.591l-9.378 9.378q-.659.66-1.591.66t-1.591-.66l-4.378-4.378q-.66-.659-.66-1.591t.66-1.591"/></svg></i>Recorded</span><span><i>2</i>See your result</span></div>
+
+        <div class="rdy-cards" id="state" role="status">
+            <div class="rdy-card">
+                <div class="rdy-head"><h1 id="msgTitle">Getting your result</h1></div>
+                <p class="rdy-more" id="msgText">This takes a few seconds.</p>
+                <button id="retryBtn" class="rdy-cta" type="button" hidden>Try again</button>
+                <a id="againBtn" class="rdy-cta" href="/lispspeechclinic/assessment.html" target="_top" hidden>Record again</a>
+            </div>
+        </div>
+
+        <div class="rdy-cards" id="ready" hidden>
+            <div class="rdy-card">
+                <div class="rdy-head"><span class="rdy-kicker">ASSESSMENT REPORT</span><h1>Lisp Assessment</h1></div>
+                <div class="rdy-report">
+                    <div class="rdy-dial" role="img" id="dial"><svg aria-hidden="true" viewBox="0 0 200 120" fill="none" stroke-width="14" stroke-linecap="round"><path d="M20.30 89.03 A80 80 0 0 1 54.11 30.47"/><path d="M66.19 23.50 A80 80 0 0 1 133.81 23.50"/><path d="M145.89 30.47 A80 80 0 0 1 179.70 89.03"/></svg><div aria-hidden="true"><span>SPI</span><b id="severity"></b></div></div>
+                    <div class="rdy-scale" aria-hidden="true"><i>0</i>Sibilance Precision Index<i>100</i></div>
+                    <button type="button" class="rdy-conf" id="conf" aria-expanded="false" aria-controls="confInfo"><span><svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16"><path fill="currentColor" fill-rule="evenodd" d="M8 0c-.69 0-1.843.265-2.928.56c-1.11.3-2.229.655-2.887.87a1.54 1.54 0 0 0-1.044 1.262c-.596 4.477.787 7.795 2.465 9.99a11.8 11.8 0 0 0 2.517 2.453c.386.273.744.482 1.048.625c.28.132.581.24.829.24s.548-.108.829-.24a7 7 0 0 0 1.048-.625a11.8 11.8 0 0 0 2.517-2.453c1.678-2.195 3.061-5.513 2.465-9.99a1.54 1.54 0 0 0-1.044-1.263a63 63 0 0 0-2.887-.87C9.843.266 8.69 0 8 0m2.146 5.146a.5.5 0 0 1 .708.708l-3 3a.5.5 0 0 1-.708 0l-1.5-1.5a.5.5 0 1 1 .708-.708L7.5 7.793z"/></svg><span id="confText" style="all: unset"></span></span></button>
+                    <p class="rdy-confinfo" id="confInfo" hidden>How many of your words we could hear. Background noise, speaking softly or being far from the mic lowers it.</p>
+                </div>
+                <div class="rdy-back" id="codeBack" hidden><p>Enter this code in the app</p><span class="rdy-code" data-code></span><button id="copyBtn" class="rdy-cta" type="button">Copy code</button></div>
+                <div class="rdy-words" id="words"></div>
+                <div id="phone" hidden style="display: contents">
+                    <p class="rdy-more" id="morePhone"></p>
+                    <div class="rdy-bar" id="bar"><button id="storeBtn" class="rdy-cta" type="button"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4" d="M15 3h6v6m0-6L10 14m8-1v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>See my weakest S</button></div>
+                    <p class="rdy-small" id="codeSmall" hidden>Your code: <span class="rdy-code" data-code></span></p>
+                </div>
+            </div>
+            <div class="rdy-card rdy-scan" id="scan" hidden>
+                <div><h2>Scan to see which S is your weakest</h2><p class="rdy-more" id="moreScan"></p></div>
+                <div class="rdy-qr"><canvas id="qr" role="img" aria-label="QR code to get the app on your phone"></canvas></div>
+                <div class="rdy-stores"><img src="/therollracademy/Download_on_the_App_Store_Badge_US-UK_RGB_blk_092917.svg" alt="On the App Store"><img src="/therollracademy/GetItOnGooglePlay_Badge_Web_color_English.svg" alt="On Google Play"></div>
+                <div class="rdy-pccode" id="codeScan" hidden><p>On iPhone? Enter this code in the app.</p><span class="rdy-code" data-code></span></div>
+            </div>
+        </div>
+
+        <div class="rdy-mail" id="mail" hidden>
+            <button id="mailToggle" class="rdy-link" type="button">Can’t download now? Email me a link</button>
+            <form id="mailForm" novalidate hidden><label for="mailInput">Where should we send the link?</label><div class="rdy-field"><input id="mailInput" type="email" autocomplete="email" placeholder="Your email address"><button type="submit">Send</button></div></form>
+            <p id="mailMsg" class="rdy-msg" role="status" hidden></p>
+        </div>
+        <div class="rdy-legal"><a href="/lispspeechclinic/privacy.html" target="_top">Privacy Policy</a><a href="/lispspeechclinic/terms.html" target="_top">Terms of Service</a></div>
+    </main>
+
+    <script>
+    (function () {
+        var API = 'https://us-central1-rollr-academy.cloudfunctions.net/sendResetEmail';
+        // App Store page for people coming from the lisp web test. Its deep link must be
+        // rollr://open?program=lisp&src=web_test. Until that page exists in App Store Connect this is the normal
+        // lisp page, which only tells the app the program.
+        var APP_STORE = 'https://apps.apple.com/app/id6751569088?ppid=25953659-1662-49e0-9bf3-036161ce27df';
+        var PLAY = 'https://play.google.com/store/apps/details?id=com.rollr.academy&listing=lisp&referrer=';
+        // The test page around this one, when it is shown there (see the top of this file).
+        var host = window;
+        try { if (window.parent !== window && window.parent.location.origin === location.origin) host = window.parent; } catch (e) {}
+
+        var $ = function (id) { return document.getElementById(id); };
+        var ua = navigator.userAgent || '';
+        var android = /Android/i.test(ua);
+        var ios = !android && (/iPad|iPhone|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1));
+        var test = null;
+
+        function track(name, props) {
+            try { if (window.posthog && posthog.capture) posthog.capture(name, Object.assign({ product: 'lisp', page: 'assessment_ready' }, props || {}), { transport: 'sendBeacon' }); } catch (e) {}
+        }
+        function read(key) { try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) { return null; } }
+        function post(body) {
+            var ctl = new AbortController(), timer = setTimeout(function () { ctl.abort(); }, 20000);
+            return fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: ctl.signal })
+                .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { d.status = r.status; return d; }); })
+                .finally(function () { clearTimeout(timer); });
+        }
+        function message(title, text, button) {
+            $('ready').hidden = $('steps').hidden = $('mail').hidden = true;
+            $('state').hidden = false; $('msgTitle').textContent = title; $('msgText').textContent = text;
+            $('retryBtn').hidden = button !== 'retry'; $('againBtn').hidden = button !== 'again';
+        }
+
+        function load() {
+            message('Getting your result', 'This takes a few seconds.');
+            var t = new URLSearchParams(location.search).get('t');
+            if (t) {
+                return post({ action: 'getWebTest', testId: t }).then(function (d) {
+                    if (d.testId) return show(d);
+                    if (d.status === 404) return message('This link has expired', 'Take the free test again. It takes about a minute.', 'again');
+                    throw new Error('status ' + d.status);
+                }).catch(function (e) {
+                    failed(e);
+                    message('We couldn’t load your result', 'Check your connection and try again.', 'retry');
+                });
+            }
+            var result = fromReport(read('analysisResult'));
+            if (!result.words.length) {
+                track('web_assessment_results_view', { ok: false });
+                return message('We could not hear that recording', 'Try again somewhere quiet, close to the mic.', 'again');
+            }
+            var saved = read('lispWebTest');
+            if (saved && saved.testId) return show(saved);
+            var local = { lisp: result }, who = (host.getLispIdentityPayload && host.getLispIdentityPayload()) || {};
+            return signedIn(20).then(function (idToken) {
+                return post({ action: 'saveWebTest', program: 'lisp', gri: result.gri, words: result.words, rows: result.rows, spontaneous: result.spontaneous, partial: result.partial,
+                    idToken: idToken, posthogId: who.posthogId, sessionId: who.sessionId, recordingsBucket: 'rollr-academy.firebasestorage.app',
+                    recordingsFolder: 'recordings/lispv3/' + (who.posthogId ? 'ph_' + who.posthogId : 'anon_' + who.sessionId) });
+            }).then(function (d) {
+                    if (!d.testId) throw new Error('status ' + d.status);
+                    local.testId = d.testId; local.code = d.code;
+                    try { localStorage.setItem('lispWebTest', JSON.stringify(local)); } catch (e) {}
+                }).catch(failed).then(function () { show(local); }); // not saved: the page still works, the app just can't fetch it
+        }
+        // The page's anonymous sign-in: the server looks for the second half of the report under it. After a reload it takes a moment.
+        function signedIn(tries) {
+            return Promise.resolve(host.getFirebaseIdToken ? host.getFirebaseIdToken() : null).then(function (t) {
+                if (t || !tries) return t;
+                return new Promise(function (ok) { setTimeout(ok, 250); }).then(function () { return signedIn(tries - 1); });
+            });
+        }
+        // assessment.html keeps the report in categories: words (1, 2, 5), sentences (3), free speech (4).
+        function fromReport(r) {
+            var cats = (r && r.categories) || [], rows = function (type) { return cats.filter(function (c) { return c.type === type; }).reduce(function (all, c) { return all.concat((c.rows || []).map(function (x) { return Object.assign({ tier: c.id }, x); })); }, []); };
+            return { gri: r && r.gri, words: rows('words'), rows: rows('sentences'), spontaneous: (cats.find(function (c) { return c.type === 'spontaneous'; }) || {}).spontaneous || null, partial: !!(r && r.partial) };
+        }
+        function failed(err) { track('web_test_save_failed', { error: String((err && err.message) || err).slice(0, 100) }); }
+
+        var CLEAR = 80; // same cut-off as "WNL" on a word in the app
+        // The core S and Z words. The others (sh, th, fast phrases) are in the app's report.
+        var POSITION = { sun: 'S at the start', sock: 'S at the start', pencil: 'S in the middle', bus: 'S at the end', mouse: 'S at the end', zoo: 'Z at the start', nose: 'Z at the end', spoon: 'S before the P', star: 'S before the T', nest: 'S before the T' };
+        // Heard text and description both come from the analysis backend, unchanged (as in assessment-results.html).
+        function clean(t) { return String(t || '').replace(/["“”*]/g, '').trim(); }
+        function wasHeard(w) { var h = clean(w.heard); return !!h && !/inaudible|silence|n\/a/i.test(h) && !/omitted/i.test(w.judgment || ''); }
+        function line(w) { return [wasHeard(w) ? 'We heard “' + clean(w.heard) + '”.' : '', clean(w.observation)].filter(Boolean).join(' '); }
+        // Same bands, names and colours as the report in the app; the raw score is not shown there either.
+        var BANDS = [{ below: 36, name: 'Severe', color: '#EF4444' }, { below: 71, name: 'Moderate', color: '#FFB300' }, { below: 101, name: 'Within Normal Limits', color: '#22C55E' }];
+        function report(words, score) {
+            var i = BANDS.findIndex(function (b) { return (Number(score) || 0) < b.below; }), band = BANDS[i];
+            $('dial').querySelectorAll('path').forEach(function (p, n) { p.style.stroke = n === i ? band.color : ''; });
+            $('dial').setAttribute('aria-label', 'Sibilance Precision Index: ' + band.name);
+            $('severity').textContent = band.name; $('severity').style.color = band.color; $('severity').classList.toggle('long', band.name.length > 12);
+            $('confText').textContent = 'Confidence: ' + Math.round(words.filter(wasHeard).length / words.length * 100) + '%';
+        }
+        var SPEAKER = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>';
+        var PLAYING = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h12v14H6z"/></svg>';
+        var PLAY_ICON = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>';
+        var audio = null, stopAudio = function () {};
+        // Recordings are stored as bare base64. iPhones record MP4, other browsers WebM, and iOS refuses to play
+        // audio whose label is wrong, so read the type from the bytes. A blob also plays more reliably there than a data: URL.
+        function recordingUrl(stored) {
+            var raw = atob(stored.slice(stored.indexOf(',') + 1)), bytes = new Uint8Array(raw.length);
+            for (var i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+            var type = raw.slice(4, 8) === 'ftyp' ? 'audio/mp4' : raw.slice(0, 4) === 'OggS' ? 'audio/ogg' : raw.slice(0, 4) === 'RIFF' ? 'audio/wav'
+                : raw.slice(0, 3) === 'ID3' || bytes[0] === 0xFF ? 'audio/mpeg' : 'audio/webm';
+            return URL.createObjectURL(new Blob([bytes], { type: type }));
+        }
+        function playButton(label, icon, src, word, kind) {
+            var b = document.createElement('button');
+            b.type = 'button'; b.innerHTML = icon + label; if (kind === 'recording') b.className = 'mine';
+            b.setAttribute('aria-label', kind === 'recording' ? 'Hear your recording of ' + word : 'Hear the target sound for ' + word);
+            b.addEventListener('click', function () {
+                var same = b.dataset.on; stopAudio(); if (same) return;
+                var a = audio = new Audio(src);
+                stopAudio = function () { a.pause(); delete b.dataset.on; b.innerHTML = icon + label; stopAudio = function () {}; };
+                b.dataset.on = '1'; b.innerHTML = PLAYING + label;
+                var started = false, over = false, done = function () { if (audio === a) stopAudio(); };
+                // Never fail silently: say so on the page and in PostHog.
+                var fail = function (err) {
+                    if (over || (err && err.name === 'AbortError')) return; // AbortError: they tapped another sound
+                    over = true; done();
+                    b.closest('.rdy-word').querySelector('.rdy-sound').hidden = false;
+                    track('web_test_play_failed', { word: word, sound: kind, error: String((err && err.name) || (a.error && 'media ' + a.error.code) || 'unknown') });
+                };
+                a.addEventListener('playing', function () { if (started) return; started = true; b.closest('.rdy-word').querySelector('.rdy-sound').hidden = true; track('web_test_play', { word: word, sound: kind }); });
+                a.addEventListener('ended', done); a.addEventListener('error', function () { fail(); });
+                var p = a.play(); if (p) p.catch(fail);
+            });
+            return b;
+        }
+        function wordCard(w, recordings) {
+            var el = document.createElement('div'), name = w.word.charAt(0).toUpperCase() + w.word.slice(1);
+            el.className = 'rdy-word' + (w.quality >= CLEAR ? ' clear' : '');
+            el.innerHTML = '<div class="rdy-word-top"><b><i style="font-style: normal"></i><small></small></b><span><strong></strong><i style="font-style: normal"></i> quality</span></div><p></p><div class="rdy-play"></div><p class="rdy-sound" role="status" hidden>This sound did not play. Check your volume and tap again.</p>';
+            el.querySelector('i').textContent = name;
+            el.querySelector('small').textContent = POSITION[w.word];
+            el.querySelector('span i').textContent = POSITION[w.word].charAt(0);
+            el.querySelector('strong').textContent = w.quality + '%';
+            el.querySelector('p').textContent = line(w);
+            var row = el.querySelector('.rdy-play'), mine = recordings[w.word];
+            row.appendChild(playButton('Target', SPEAKER, '/lispspeechclinic/target-audio/' + w.word + '.mp3', w.word, 'target'));
+            try { if (typeof mine === 'string' && mine) row.appendChild(playButton('Recording', PLAY_ICON, recordingUrl(mine), w.word, 'recording')); } catch (e) {}
+            return el;
+        }
+
+        function show(d) {
+            test = d;
+            var all = d.lisp.words, words = all.map(function (w) { return Object.assign({}, w, { word: String(w.word).toLowerCase(), quality: Number(w.quality) || 0 }); }).filter(function (w) { return POSITION[w.word]; });
+            if (!words.length) return message('We could not hear that recording', 'Try again somewhere quiet, close to the mic.', 'again');
+            words.sort(function (a, b) { return b.quality - a.quality; });
+            var best = words[0], hard = words[words.length - 1], pair = best.quality >= CLEAR && hard.quality < CLEAR;
+            var shown = pair ? [best, hard] : [best], recordings = (!/[?&]t=/.test(location.search) && read('wordRecordings')) || {};
+            $('words').textContent = '';
+            shown.forEach(function (w) { $('words').appendChild(wordCard(w, recordings)); });
+            report(all, d.lisp.gri);
+            // The three words stand for the first three groups of the app's report: S at the start, in the middle, at the end.
+            $('morePhone').textContent = 'Which S is your weakest: “sun”, “pencil” or “bus”? The app shows all three, your sentences and free speech, and your projected recovery.';
+            $('moreScan').textContent = 'Is it the S in “sun”, in “pencil” or in “bus”? The app scores each, shows your sentences and free speech, and draws your projected recovery.';
+
+            var phone = ios || android;
+            $('phone').hidden = !phone; $('scan').hidden = phone; $('ready').classList.toggle('one', !phone); $('steps').hidden = false;
+            showCode();
+            // With a saved test the QR code opens this result on the phone; otherwise it goes straight to the store.
+            if (!phone) drawQr(d.testId ? location.origin + '/lispspeechclinic/assessment-ready.html?t=' + d.testId : 'https://topspeech.health/lispspeechclinic/app.html');
+            $('mail').hidden = !d.testId;
+            $('state').hidden = true; $('ready').hidden = false; returned();
+            track('web_assessment_results_view', { ok: true, saved: !!d.testId, layout: pair ? 'pair' : best.quality >= CLEAR ? 'strongest' : 'closest', device: ios ? 'ios' : (android ? 'android' : 'desktop'), reopened: /[?&]t=/.test(location.search) });
+        }
+        function wentToStore() { try { return localStorage.getItem('lispWebTestStore') === test.testId; } catch (e) { return false; } }
+        // Small under the button at first. Once they come back from the App Store the app is asking for it, so it leads.
+        function showCode() {
+            var on = !android && !!test.code, back = on && ios && wentToStore();
+            document.querySelectorAll('[data-code]').forEach(function (el) { el.textContent = on ? test.code.slice(0, 3) + ' ' + test.code.slice(3) : ''; });
+            $('codeScan').hidden = !on; $('codeSmall').hidden = !on || back; $('codeBack').hidden = !back;
+            $('storeBtn').classList.toggle('second', back);
+            return back;
+        }
+        // Puts this person's result link on the clipboard, where the app finds it on first open. Written with an HTML
+        // copy too: a lone link that also has HTML is how the app recognises it before iOS asks "Allow Paste".
+        function copyLink() {
+            var link = 'https://topspeech.health/app/open?program=lisp&src=web_test&test=' + test.testId;
+            var ok = function () { track('web_test_link_copied', { ok: true }); }, no = function (e) { track('web_test_link_copied', { ok: false, error: String((e && e.name) || e).slice(0, 60) }); };
+            try {
+                var blob = function (t, type) { return new Blob([t], { type: type }); };
+                return navigator.clipboard.write([new ClipboardItem({ 'text/plain': blob(link, 'text/plain'), 'text/html': blob('<a href="' + link.replace(/&/g, '&amp;') + '">' + link.replace(/&/g, '&amp;') + '</a>', 'text/html') })]).then(ok, no);
+            } catch (e) { no(e); return Promise.resolve(); }
+        }
+        function drawQr(url) {
+            var qr = qrcode(0, 'M'); qr.addData(url); qr.make();
+            var n = qr.getModuleCount(), q = 2, s = 8, c = $('qr'), x = c.getContext('2d');
+            c.width = c.height = (n + 2 * q) * s;
+            x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.fillStyle = '#000';
+            for (var r = 0; r < n; r++) for (var k = 0; k < n; k++) if (qr.isDark(r, k)) x.fillRect((k + q) * s, (r + q) * s, s, s);
+        }
+
+        var floatBar = function () { if ($('ready').hidden || window.scrollY < 8) return; $('bar').classList.add('on'); window.removeEventListener('scroll', floatBar); };
+        window.addEventListener('scroll', floatBar, { passive: true });
+        $('storeBtn').addEventListener('click', function () {
+            stopAudio();
+            var url = ios ? APP_STORE : PLAY + encodeURIComponent('utm_source=topspeech_web&utm_medium=web_test&program=lisp&src=web_test' + (test.testId ? '&test=' + test.testId : ''));
+            if (test.testId) try { localStorage.setItem('lispWebTestStore', test.testId); } catch (e) {}
+            track(ios ? 'app_store_click' : 'play_store_click', { store: ios ? 'app_store' : 'google_play', section: 'web_test_ready' });
+            if (window.gtag) gtag('event', ios ? 'app_store_click' : 'play_store_click', { event_category: 'conversion', event_label: 'web_test_ready' });
+            var go = function () { if (go) { go = null; host.location.href = url; } };
+            if (!(ios && test.testId)) return go();
+            copyLink().then(function () { if (go) go(); }); setTimeout(function () { if (go) go(); }, 600); // the store opens even if copying hangs
+        });
+        $('copyBtn').addEventListener('click', function () {
+            var b = this, say = function (t) { b.textContent = t; setTimeout(function () { b.textContent = 'Copy code'; }, 2000); };
+            try { navigator.clipboard.writeText(test.code).then(function () { say('Copied'); track('web_test_code_copied'); }, function () { say('Type it in the app'); }); } catch (e) { say('Type it in the app'); }
+        });
+        var backSeen = false, returned = function () {
+            if (document.visibilityState !== 'visible' || !test || $('ready').hidden || !showCode() || backSeen) return;
+            backSeen = true; window.scrollTo(0, 0); track('web_test_code_shown');
+        };
+        document.addEventListener('visibilitychange', returned); window.addEventListener('pageshow', returned);
+        $('retryBtn').addEventListener('click', load);
+        $('againBtn').addEventListener('click', function () { try { ['assessmentCompleted', 'analysisResult', 'lispWebTest'].forEach(function (k) { localStorage.removeItem(k); }); } catch (e) {} });
+        $('conf').addEventListener('click', function () { var open = $('confInfo').hidden; $('confInfo').hidden = !open; this.setAttribute('aria-expanded', open); if (open) track('web_test_confidence_open'); });
+        $('mailToggle').addEventListener('click', function () { this.hidden = true; $('mailForm').hidden = false; $('mailInput').focus(); });
+        $('mailForm').addEventListener('submit', function (e) {
+            e.preventDefault();
+            var email = $('mailInput').value.trim(), btn = this.querySelector('button'), msg = $('mailMsg');
+            msg.hidden = false;
+            if (!/^\S+@\S+\.\S+$/.test(email)) { msg.textContent = 'Enter a valid email.'; return; }
+            btn.disabled = true; msg.textContent = 'Sending…';
+            post({ action: 'emailWebTest', testId: test.testId, email: email }).then(function (d) {
+                if (d.status === 429) { msg.textContent = 'We already sent it. Check your inbox and spam folder.'; return; }
+                if (!d.ok) throw new Error('status ' + d.status);
+                $('mailForm').hidden = true; msg.textContent = 'Sent to ' + email + '. Open it on your phone when you’re ready.';
+                track('web_test_emailed');
+            }).catch(function () { btn.disabled = false; msg.textContent = 'That did not send. Check the address and try again.'; });
+        });
+        // In the test page's frame, links in the menu have to leave that page too.
+        if (host !== window) document.head.appendChild(Object.assign(document.createElement('base'), { target: '_top' }));
+        load();
+    })();
+    </script>
+    <script src="/lispspeechclinic/js/nav.js?v=20261211a"></script>
+</body>
+</html>

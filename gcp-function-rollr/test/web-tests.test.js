@@ -59,6 +59,11 @@ test('lisp: another run or an older report is never mistaken for the second half
   f.clock.t += 60000; await finish(f); await f.db.collection('lisp-users').doc('web1').set({ sessionId: 's2' }, { merge: true });
   assert.equal((await f.run('getWebTest', { testId: r.testId }))[1].lisp.status, 'partial');
 });
+test('lisp: a second half finished just before the test was saved still counts', async () => {
+  const f = fake(); f.clock.t -= 5000; await finish(f); f.clock.t += 5000;
+  const [, r] = await saveLisp(f);
+  assert.equal((await f.run('getWebTest', { testId: r.testId }))[1].lisp.status, 'ready');
+});
 test('lisp: a failed or silent second half ends as failed, with the words kept', async () => {
   const f = fake(), [, r] = await saveLisp(f); f.clock.t += 60000;
   await f.db.collection('lisp-users').doc('web1').set({ sessionId: 's1', lastAnalysisError: { mode: 'connected', at: new Date(f.clock.t).toISOString() } });

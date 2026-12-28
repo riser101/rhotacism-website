@@ -3833,6 +3833,14 @@
         // asked for is in the SLP-verify sheet (slpCaptureEmail). Step 2 (login)
         // stays in the DOM, unused.
         const STEP_ORDER = [1, 3, 4];
+        // Once the iPhone and Android versions that open a lisp web result (LispWebTest) are live, turn this on: the test
+        // then asks only the voice type and ends on assessment-ready.html, which hands the result to the app; the app asks
+        // the other questions. Until then everything here stays as it is.
+        const APPS_LIVE = false;
+        // A paid retake keeps the full report on this page. So do reports made before APPS_LIVE and reports shared by email.
+        const APP_FLOW = (APPS_LIVE || (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /[?&]appflow=1/.test(location.search)))
+            && !/[?&](retake|share)=/.test(location.search) && (() => { try { return localStorage.getItem('lispRetakePaid') !== '1'; } catch (e) { return true; } })();
+        function endsInApp() { try { return APP_FLOW && localStorage.getItem('lispAppFlow') === '1'; } catch (e) { return false; } }
         let orderIdx = 0;
         let currentStepNum = STEP_ORDER[orderIdx]; // 1 = recording shows first
         let step4SubmitPromise = null;
@@ -5780,7 +5788,7 @@
             // A freshly captured word 0 = brand-new assessment. Drop any prior
             // completed-results state so a refresh mid-run doesn't show stale results.
             if (capturedIdx === 0) {
-                try { localStorage.removeItem('assessmentCompleted'); localStorage.removeItem('analysisResult'); } catch (e) {}
+                try { ['assessmentCompleted', 'analysisResult', 'lispWebTest', 'lispAppFlow'].forEach(k => localStorage.removeItem(k)); } catch (e) {}
             }
 
             // Reset VU bars
@@ -6609,7 +6617,8 @@
             } catch (e) { console.warn('analysis kickoff failed:', e); }
 
             // Submit final data to Google Sheets (non-blocking)
-            submitFinalAssessment();
+            if (endsInApp()) gtag('event', 'assessment_completed', { event_category: 'conversion', event_label: 'full_assessment_flow' });
+            else submitFinalAssessment();
 
             // PWA loader transitions pending→done with a check icon swap
             const CHECK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
@@ -7110,9 +7119,40 @@
             card.style.display = '';
             try { posthog.capture('results_app_card_view', { platform: plat }); } catch (e) {}
         }
+        function markAssessmentCompleted() {
+            // Persist a completed marker so a refresh lands back on results
+            // instead of restarting the recording flow.
+            try { localStorage.setItem('assessmentCompleted', '1'); } catch (e) {}
+            // Durable retake markers: a second attempt is gated behind the
+            // $19 paywall (retake.html). This flag survives the mid-run
+            // removal of assessmentCompleted; the date feeds retake.html.
+            try {
+                localStorage.setItem('lispHasCompletedAssessment', '1');
+                localStorage.setItem('lispLastAssessmentDate', new Date().toISOString().slice(0, 10));
+                // Full timestamp (not date-only) so retake.html can show a precise
+                // "X minutes / hours / days ago" — the server's completedAt is the
+                // authoritative source; this is the instant-paint / offline fallback.
+                localStorage.setItem('lispLastAssessmentAt', new Date().toISOString());
+                // Consume the retake unlock so each $19 buys exactly one retake.
+                localStorage.removeItem('lispRetakePaid');
+            } catch (e) {}
+        }
+        // The app hand-off, over this page: the second half of the analysis runs from here, so this page has to stay open.
+        function showReadyPage() {
+            if (localStorage.getItem('analysisResult')) markAssessmentCompleted();
+            if (document.getElementById('readyPage')) return;
+            var frame = document.createElement('iframe');
+            frame.id = 'readyPage';
+            frame.title = 'Your result';
+            frame.src = '/lispspeechclinic/assessment-ready.html';
+            frame.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;background:#fff;z-index:100000';
+            document.body.appendChild(frame);
+            document.documentElement.style.overflow = document.body.style.overflow = 'hidden';
+        }
         function renderInlineResults() {
             // Stop any running loader animation timers (safety across resume paths).
             try { clearInterval(startProcessing._rotTimer); clearInterval(startProcessing._barTimer); } catch (e) {}
+            if (endsInApp()) return showReadyPage();
             var panel = document.querySelector('#step4 .ob-panel-left');
             var loader = document.querySelector('#step4 .asmt-loader');
             var results = document.getElementById('asmtResults');
@@ -7127,22 +7167,7 @@
                     // refresh / tab-restore (which wiped window.part2Promise) still
                     // completes them instead of stalling on "still analysing".
                     if (storedObj && storedObj.partial) pollForFullResult();
-                    // Persist a completed marker so a refresh lands back on results
-                    // instead of restarting the recording flow.
-                    try { localStorage.setItem('assessmentCompleted', '1'); } catch (e) {}
-                    // Durable retake markers: a second attempt is gated behind the
-                    // $19 paywall (retake.html). This flag survives the mid-run
-                    // removal of assessmentCompleted; the date feeds retake.html.
-                    try {
-                        localStorage.setItem('lispHasCompletedAssessment', '1');
-                        localStorage.setItem('lispLastAssessmentDate', new Date().toISOString().slice(0, 10));
-                        // Full timestamp (not date-only) so retake.html can show a precise
-                        // "X minutes / hours / days ago" — the server's completedAt is the
-                        // authoritative source; this is the instant-paint / offline fallback.
-                        localStorage.setItem('lispLastAssessmentAt', new Date().toISOString());
-                        // Consume the retake unlock so each $19 buys exactly one retake.
-                        localStorage.removeItem('lispRetakePaid');
-                    } catch (e) {}
+                    markAssessmentCompleted();
                 } else {
                     displayErrorMessage();
                 }
@@ -8392,6 +8417,7 @@
 
             // ===== Step3 Wizard (comfort + age + source + phone) =====
             const WIZ_TOTAL = 4;
+            const WIZ_FIRST = APP_FLOW ? WIZ_TOTAL : 1;   // only the voice type when the app asks the rest
             const COMFORT_OPTS = [
                 { v: 'slight',      label: 'Slight',       sub: 'I have slight trouble with /s/ sounds' },
                 { v: 'noticeable',  label: 'Noticeable',   sub: 'I have noticeable difficulty with /s/ sounds' },
@@ -8425,7 +8451,7 @@
             // instance so we can read the dial code + national number on submit.
             let wizIti = null;
             const wizState = {
-                step: 1, dir: 'fwd', _lastStep: null,
+                step: WIZ_FIRST, dir: 'fwd', _lastStep: null,
                 trouble: null, age: null,
                 source: null, sourceOther: '',
                 gender: null, cc: '+1', ccIso: 'us', phone: ''
@@ -8467,12 +8493,13 @@
                     case 1: return !!wizState.trouble;
                     case 2: return !!wizState.age;
                     case 3: return !!wizState.source && (wizState.source !== 'other' || (wizState.sourceOther || '').trim().length > 0);
-                    case 4: return !!wizState.gender && wizPhoneValid(); // gender + valid phone required
+                    case 4: return !!wizState.gender && (APP_FLOW || wizPhoneValid()); // gender + valid phone required
                     default: return false;
                 }
             }
 
             function wizProgressHTML() {
+                if (APP_FLOW) return '';   // one question
                 const pills = Array.from({length: WIZ_TOTAL}, (_, i) =>
                     `<div class="obw-prog-pill${i + 1 <= wizState.step ? ' on' : ''}"></div>`).join('');
                 const circles = Array.from({length: WIZ_TOTAL}, (_, i) => {
@@ -8541,12 +8568,12 @@
                         </button>
                     `).join('');
                     return `
-                        ${genderBtns}
+                        ${genderBtns}${APP_FLOW ? '' : `
                         <div style="font:700 16px 'Quicksand','Inter',sans-serif;color:#111;margin:20px 0 8px;">Phone number</div>
                         <input class="obw-input" id="wizPhone" type="tel" inputmode="tel"
                             autocomplete="tel" placeholder="(000) 000-0000"
                             value="${wizEsc(wizState.phone)}">
-                        <div class="obw-skip-note"></div>
+                        <div class="obw-skip-note"></div>`}
                     `;
                 }
                 return '';
@@ -8670,6 +8697,7 @@
                 // Voice type drives the /s/ frequency band + is sent to the backend
                 // (voiceType) so Gemini interprets the expected sibilant range correctly.
                 userGender = wizState.gender || 'male';
+                if (APP_FLOW) try { localStorage.setItem('lispAppFlow', '1'); } catch (e) {}
                 // Two-phase analysis (voice type is now known, so Gemini interprets the
                 // expected sibilant range correctly).
                 //
@@ -8749,7 +8777,7 @@
             const obwCta = document.getElementById('obwCta');
             if (obwBack) {
                 obwBack.addEventListener('click', () => {
-                    if (wizState.step === 1) { prevStep(); return; }
+                    if (wizState.step === WIZ_FIRST) { prevStep(); return; }
                     wizState.dir = 'bwd'; wizState.step--; wizUpdate();
                 });
             }
@@ -8773,7 +8801,7 @@
             // Re-initialize wizard each time step3 becomes active.
             // Preserve filled answers so going Back from analyzing doesn't wipe them.
             window.initStep3Wizard = function() {
-                if (!wizState._lastStep) wizState.step = 1;
+                if (!wizState._lastStep) wizState.step = WIZ_FIRST;
                 wizState.dir = 'fwd';
                 wizState._lastStep = null;
                 wizUpdate();

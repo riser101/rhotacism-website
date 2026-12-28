@@ -100,9 +100,11 @@ module.exports = function createWebTests({ admin, sendMail, now = () => Date.now
       const snap = await db().collection('lisp-users').doc(d.webUid).get();
       const u = snap.exists ? snap.data() : {};
       const a = u.latestAssessment;
-      // Only the run this test belongs to: finished after it was saved, in the same browser session.
+      // Only the run this test belongs to: the same browser session, or else finished after it was saved.
       const same = !d.sessionId || !u.sessionId || u.sessionId === d.sessionId;
-      if (a && !a.partial && same && Date.parse(a.completedAt || '') >= saved) {
+      // In a known session it can also have been finished a moment before the test was saved (page reloaded in between).
+      const early = d.sessionId && u.sessionId === d.sessionId ? 10 * 60000 : 0;
+      if (a && !a.partial && same && Date.parse(a.completedAt || '') >= saved - early) {
         const full = lispFromCategories(a);
         if (full.words.length) {
           await doc.ref.update({ lisp: { ...full, partial: false }, griScore: full.gri });
