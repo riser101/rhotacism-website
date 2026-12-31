@@ -4300,6 +4300,39 @@
             asmtTrack('web_assessment_step_view', { step: ASMT_STEP_NAMES[currentStepNum] || String(currentStepNum), step_index: orderIdx });
         }
 
+        // Word-by-word log of the recording step, so a drop-off can be pinned to the
+        // exact word: web_assessment_word_done after each accepted take, and
+        // web_assessment_recording_left when the page is hidden or closed mid-run.
+        // Someone stopped on the `word` of a _left event with no _word_done after it.
+        const wordLog = { idx: -1, t0: 0, tries: 0, noVoice: 0, leaveSent: false };
+        function wordLogTry() {
+            if (wordLog.idx !== currentWordIndex) Object.assign(wordLog, { idx: currentWordIndex, t0: Date.now(), tries: 0, noVoice: 0 });
+            wordLog.tries++;
+        }
+        function wordLogProps() {
+            const m = metaAt(currentWordIndex), here = wordLog.idx === currentWordIndex;
+            return {
+                word: m.word, word_number: currentWordIndex + 1, words_total: TEST_WORDS.length,
+                word_type: m.type || 'word', section: m.tierName,
+                tries: here ? wordLog.tries : 0, no_voice_tries: here ? wordLog.noVoice : 0,
+                secs_on_word: here ? Math.round((Date.now() - wordLog.t0) / 1000) : 0
+            };
+        }
+        function wordLogLeft(reason) {
+            // idx is -1 until the first record tap, so report viewers never log here.
+            if (wordLog.leaveSent || wordLog.idx < 0 || currentStepNum !== 1 || allWordsRecorded) return;
+            wordLog.leaveSent = true;
+            asmtTrack('web_assessment_recording_left', Object.assign(wordLogProps(), {
+                reason, mic_on: !!audioStream,
+                state: isStartingRecording ? 'getting_ready' : isRecording ? 'recording' : wordTimedOut ? 'no_voice_heard' : 'between_words'
+            }), { transport: 'sendBeacon' });
+        }
+        window.addEventListener('pagehide', () => wordLogLeft('closed'));
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'hidden') wordLogLeft('hidden');
+            else wordLog.leaveSent = false; // came back: a later leave counts again
+        });
+
         function updateProgress() {
             // Position in the live flow. STEP_ORDER is spliced by the resume/test
             // routes, so derive both halves from it rather than hardcoding 4.
@@ -4530,6 +4563,7 @@
             isWaitingForNext = false;
             passageNoticeShown = false;
             wordTimedOut = false;
+            wordLog.idx = -1;
             renderWordPicker();
             renderVuMeter();
             updateRecordButton();
@@ -5245,6 +5279,7 @@
             clearTimeout(silenceTimer);
             silenceTimer = setTimeout(() => {
                 if (isRecording && !speechDetected) {
+                    wordLog.noVoice++;
                     if (silentRetryCount < 2 && !document.hidden) {
                         silentRetryCount++;
                         const retryIdx = currentWordIndex;
@@ -5269,6 +5304,7 @@
         async function startWordRecording() {
             if (isStartingRecording || isRecording) return;
             isStartingRecording = true;
+            wordLogTry();
             try {
                 if (autoChainTimer) { clearTimeout(autoChainTimer); autoChainTimer = null; }
                 // Mic AND Silero must be live before the take starts — Silero is
@@ -5673,6 +5709,7 @@
             // Validate audio: reject if no speech detected during capture or
             // post-recording RMS shows silence. Prompt user to re-record.
             if (!speechDetected) {
+                wordLog.noVoice++;
                 wordTimedOut = true;
                 audioChunks = [];
                 for (let i = 0; i < VU_BAR_COUNT; i++) {
@@ -5744,6 +5781,7 @@
             }
 
             wordRecordings.push(blob);
+            asmtTrack('web_assessment_word_done', wordLogProps());
             wordRecordingsMime[capturedWord] = mime;
             triggerHaptic(40); // word capture — matches iOS heavy impact
             syncRecordingContinueButton();
