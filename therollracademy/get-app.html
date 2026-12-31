@@ -21,6 +21,8 @@
             var store = android ? 'https://play.google.com/store/apps/details?id=com.rollr.academy&referrer=utm_source%3Dtopspeech%26utm_medium%3Dqr'
                 : (ios ? 'https://apps.apple.com/app/id6751569088?ppid=edfc2a77-9d52-4790-8b5d-7c204fa7d0d4' : null);
             var src = new URLSearchParams(location.search).get('src');
+            // The QR code opens its own App Store page.
+            if (ios && src === 'qr') store = store.replace('edfc2a77-9d52-4790-8b5d-7c204fa7d0d4', '584a0055-597c-46b4-9f51-fa07de37af6d');
             if (!src) { if (store) location.replace(store); return; }
 
             var left = false;
