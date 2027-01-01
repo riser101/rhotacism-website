@@ -404,4 +404,40 @@
     <priority>0.6</priority>
   </url>
   
+  <url>
+    <loc>https://topspeech.health/therollracademy/guide/how-to-teach-r-sound.html</loc>
+    <lastmod>2027-01-01</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://topspeech.health/therollracademy/guide/post-vocalic-r.html</loc>
+    <lastmod>2027-01-01</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://topspeech.health/therollracademy/guide/prevocalic-r-words.html</loc>
+    <lastmod>2027-01-01</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://topspeech.health/therollracademy/guide/prevocalic-r.html</loc>
+    <lastmod>2027-01-01</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://topspeech.health/therollracademy/guide/r-sound-speech-therapy-activities.html</loc>
+    <lastmod>2027-01-01</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://topspeech.health/therollracademy/guide/vocalic-r-words-speech-therapy.html</loc>
+    <lastmod>2027-01-01</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
 </urlset>

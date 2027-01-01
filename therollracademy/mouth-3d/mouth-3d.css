@@ -1,0 +1,21 @@
+/* 3D marble mouth beside the text (js/mouth-3d.js) */
+.section-content .mouth3d{float:right;clear:right;width:300px;margin:6px 0 18px 32px}
+.m-stage{position:relative;aspect-ratio:4/3;border-radius:12px;overflow:hidden;background:radial-gradient(circle at 50% 42%,#34352f,#191a16)}
+.m-stage img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;margin:0;border-radius:0;box-shadow:none}
+.m-stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab;opacity:0;transition:opacity .35s}
+.m-stage canvas:active{cursor:grabbing}.ready .m-stage canvas{opacity:1}.ready .m-stage img{opacity:0;transition:opacity 0s .35s}
+.m-stage::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 2px #E8501A;opacity:0;pointer-events:none}
+.m-stage.ring::after{animation:mring .7s ease-out}@keyframes mring{from{opacity:.55}to{opacity:0}}
+.m-chip,.m-hint{position:absolute;bottom:9px;padding:5px 9px;border-radius:999px;background:rgba(255,255,255,.9);font:500 11.5px/1.2 Inter,sans-serif;color:#2A2E35;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .3s}
+.m-chip{left:9px;display:flex;align-items:center;gap:6px}.m-chip i{width:9px;height:9px;border-radius:50%;background:#E8501A}
+.m-hint{right:9px}.ready.touching .m-chip{opacity:1}.ready .m-hint{opacity:1}.played .m-hint{opacity:0}
+.section-content .mouth3d figcaption{margin-top:7px;font:400 13px/1.45 Inter,sans-serif;color:#4A5568;min-height:38px;text-align:left}
+.mouth3d figcaption b{color:#1A202C;font-weight:600}
+.section-content .m-tip{margin:2px 0 0;font:400 13px/1.45 Inter,sans-serif;color:#718096}
+.m-link{cursor:pointer;-webkit-box-decoration-break:clone;box-decoration-break:clone;text-decoration:underline dotted #EA580C 1.5px;text-underline-offset:4px}
+.m-link[aria-pressed=true]{text-decoration:underline solid #EA580C 2px;background:#FFF1E8}
+.m-link:focus-visible{outline:2px solid #EA580C;outline-offset:2px}
+.mouth3d~.table-wrap,.mouth3d~.definition-box,.mouth3d~.callout,.mouth3d~[class*=box],.mouth3d~p[class],.mouth3d~p[style]{display:flow-root}
+@media(max-width:768px){.section-content .mouth3d{float:none;width:300px;max-width:100%;margin:8px auto 20px}}
+@media(prefers-reduced-motion:reduce){.m-stage.ring::after{animation:none}.m-stage canvas,.m-chip,.m-hint{transition:none}}
+@media print{.m-stage canvas,.m-chip,.m-hint,.m-tip{display:none}.ready .m-stage img{opacity:1}}

@@ -1,0 +1,1 @@
+(()=>{const B=new URL('../3d/',document.currentScript.src).href,W={};window.M3D_PUT=(n,d)=>W[n](d);window.M3D_JSON=n=>new Promise((ok,bad)=>{W[n]=ok;const s=document.createElement('script');s.src=B+n+'.js';s.onerror=bad;document.head.append(s)})})();
