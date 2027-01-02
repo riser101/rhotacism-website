@@ -110,13 +110,13 @@
         copy = { lead: PROMO.title + ': ' + pct, tail: ' All Programs!', pills: ['3-Day Free Trial', 'Try Risk-Free'], drop: 1 }; // drop = pill hidden first on narrow laptops
     } else if (product === 'rollr') {
         if (!PROMO.code) {
-            copy = { lead: PROMO.title + ': ' + pct, tail: ' The Rollr Academy!', pills: ['Try Risk-Free', 'Discount applied automatically'] };
+            copy = { lead: PROMO.title + ': ' + pct, tail: ' TopSpeech!', pills: ['Try Risk-Free', 'Discount applied automatically'] };
         } else if (isAndroid) {
             // Play offer applies itself at checkout — nothing to enter.
-            copy = { lead: PROMO.title + ': ' + pct, tail: ' The Rollr Academy!', pills: ['Try Risk-Free', '20% off applied automatically in the app'], noCode: true };
+            copy = { lead: PROMO.title + ': ' + pct, tail: ' TopSpeech!', pills: ['Try Risk-Free', '20% off applied automatically in the app'], noCode: true };
         } else {
             // iPhone: tapping the code opens the App Store redemption sheet.
-            copy = { lead: PROMO.title + ': ' + pct, tail: ' The Rollr Academy!', pills: ['Try Risk-Free'], codeHref: isIOS ? appleRedeem : '' };
+            copy = { lead: PROMO.title + ': ' + pct, tail: ' TopSpeech!', pills: ['Try Risk-Free'], codeHref: isIOS ? appleRedeem : '' };
         }
     } else {
         // Stuttering has no app plan, so the lead says what the offer is on.
