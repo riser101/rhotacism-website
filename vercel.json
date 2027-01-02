@@ -274,6 +274,13 @@
   ],
   "headers": [
     {
+      "source": "/therollracademy/mouth-3d/3d/(.*)-marble.json.js",
+      "headers": [
+        {"key": "Cross-Origin-Resource-Policy", "value": "same-site"},
+        {"key": "Access-Control-Allow-Origin", "value": "https://topspeech.health"}
+      ]
+    },
+    {
       "source": "/(.*)",
       "headers": [
         {
