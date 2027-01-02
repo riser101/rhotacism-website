@@ -254,7 +254,8 @@
 .article-header .article-title{text-wrap:balance}
 @media(min-width:1000px){.article-hero-content{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.172fr);grid-template-rows:auto auto auto auto 1fr;column-gap:48px}
 .breadcrumb{grid-column:1}
-.article-hero-container:has(.hd-frame){grid-column:2;grid-row:1/6;margin:5px 0 0;align-self:start}
+.article-hero-container:has(.hd-frame){grid-column:2;grid-row:1/6;margin:5px 0 0;align-self:stretch;aspect-ratio:auto}
+.article-hero-container:has(.hd-frame)::before{content:"";display:block;padding-top:75%}
 .article-title,.article-subtitle,.article-byline,.article-hero-content>.rollr-assessment-cta-btn{grid-column:1}
 .article-title{font-size:44px;line-height:1.16;margin-bottom:18px}
 .article-hero-content>.rollr-assessment-cta-btn{align-self:end}}
